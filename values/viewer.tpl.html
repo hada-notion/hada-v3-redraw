@@ -93,7 +93,13 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .hue-row .tile .val.pct{display:block;font-size:11px}
 .hue-row .tile .tname{font-size:11px}
 .hue-head{display:grid;grid-template-columns:56px repeat(9,minmax(86px,1fr));gap:8px;min-width:880px;font-size:11.5px;color:var(--ui-sub);text-align:center}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:14px;background:var(--ui-code)}
+.tiles{padding:14px;background:var(--ui-code);overflow-x:auto}
+.tgrid{display:grid;grid-template-columns:repeat(9,minmax(86px,1fr));gap:8px;margin-left:64px;min-width:816px}
+.tgrid .tile{padding:6px;gap:4px}
+.tgrid .tile .pvw{min-height:46px;overflow:hidden}
+.tgrid .tile .sw{height:40px}
+.tgrid .tile .tname{font-size:11px}
+.tgrid .tile .val{font-size:11px}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
 .tile:hover{border-color:var(--ui-accent)}
 .tile:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
@@ -287,7 +293,7 @@ function setVal(g,k,v){
 }
 function isChanged(g,k){ return !!((over[g] && k in over[g]) || (ren[g] && k in ren[g])); }
 
-function previewFor(g,k,v){
+function previewFor(g,k,v,compact){
   var w=el('div','pvw');
   var name=k;
   if(g==='색'){ var sw=el('span','sw'); var i=el('i'); i.style.background=v; sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
@@ -296,8 +302,8 @@ function previewFor(g,k,v){
   else if(g==='간격'){ var b=el('span','bar'); b.style.width=Math.min(v,200)+'px'; w.appendChild(b); w.appendChild(el('span','val',v+'px')); }
   else if(g==='모서리'){ var bx=el('span','box'); bx.style.borderRadius=Math.min(v,999)+'px'; w.appendChild(bx); w.appendChild(el('span','val',v+'px')); }
   else if(g==='폭'){ var b2=el('span','bar'); b2.style.width=Math.max(4,Math.min(100,v/16))+'%'; b2.style.minWidth='6px'; w.appendChild(b2); w.appendChild(el('span','val',v+'px')); }
-  else if(g==='글자꼴'){ var t3=el('span',null,'가나다 Abc 12,000원'); t3.style.fontSize=(v['크기']||14)+'px'; t3.style.fontWeight=v['굵기']||400; t3.style.lineHeight=v['줄높이']||1.5; t3.style.whiteSpace='nowrap'; w.appendChild(t3); }
-  else if(g==='글꼴'){ var t4=el('span',null,'가나다 Abc 12,000원'); t4.style.fontFamily=v; w.appendChild(t4); }
+  else if(g==='글자꼴'){ var t3=el('span',null,compact?'가나다 Aa':'가나다 Abc 12,000원'); t3.style.fontSize=(v['크기']||14)+'px'; t3.style.fontWeight=v['굵기']||400; t3.style.lineHeight=v['줄높이']||1.5; t3.style.whiteSpace='nowrap'; w.appendChild(t3); }
+  else if(g==='글꼴'){ var t4=el('span',null,compact?'가나다 Aa':'가나다 Abc 12,000원'); t4.style.fontFamily=v; w.appendChild(t4); }
   else if(g==='선'){ var ln=el('span','line'); ln.style.borderTop=(v['굵기']||1)+'px '+(v['모양']||'solid')+' '+colorOf(v['색']||'회색-2'); w.appendChild(ln); w.appendChild(el('span','val',(v['굵기']||'')+'px · '+(v['색']||'(색 없음)'))); }
   else if(g==='그림자'){ var sb=el('span','shadowbox'); sb.style.boxShadow=resolve(v); w.appendChild(sb); }
   else if(g==='시간'){ var tr=el('span','track'); var d=el('b'); d.style.transitionDuration=v; tr.appendChild(d); w.appendChild(tr); w.appendChild(el('span','val','올려 보기 · '+v)); }
@@ -405,7 +411,7 @@ var openSel=null;
 function tileFor(g,k){
   var b=el('button','tile'+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
   b.setAttribute('aria-label',nameOf(g,k)+' 고치기');
-  b.appendChild(previewFor(g,k,eff(g,k))); b.appendChild(el('span','tname',nameOf(g,k))); b.appendChild(el('span','tdot'));
+  b.appendChild(previewFor(g,k,eff(g,k),true)); b.appendChild(el('span','tname',nameOf(g,k))); b.appendChild(el('span','tdot'));
   b.onclick=function(){ openSel={g:g,k:k}; renderDrawer(); markSel(); };
   return b;
 }
@@ -439,7 +445,7 @@ function renderBody(keepFocus){
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
     else if(g==='색'){ rows=colorGrid(keys); }
     else if(g==='투명'){ rows=alphaGrid(keys); }
-    else keys.forEach(function(k){ rows.appendChild(tileFor(g,k)); });
+    else { var tg=el('div','tgrid'); keys.forEach(function(k){ tg.appendChild(tileFor(g,k)); }); rows.appendChild(tg); }
     sec.appendChild(rows); if(g==='글자꼴'||g==='색') sec.appendChild(addForm(g)); body.appendChild(sec);
   });
   if(aid){ var again=body.querySelector('[aria-label="'+aid.replace(/"/g,'\\"')+'"]'); if(again){ again.focus(); try{ if(sel && sel[0]!=null) again.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
