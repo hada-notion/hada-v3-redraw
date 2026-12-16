@@ -564,6 +564,23 @@ function listGrid(g,keys){
   });
   return box;
 }
+var iconQ='';
+function iconGrid(keys){
+  /* 아이콘: 칸 그림 격자 + 찾기. 서버 모양 · 화면용 · Feather 전체 세 묶음 */
+  var box=el('div','panel'); box.style.cssText='padding:12px;display:flex;flex-direction:column;gap:14px';
+  var FIND=((DATA['아이콘']||{})['아이콘']||{})['_찾기']||{};
+  var q=el('input'); q.type='search'; q.placeholder='아이콘 찾기 (이름 · 한글 낱말)'; q.value=iconQ; q.setAttribute('aria-label','아이콘 찾기'); q.style.cssText='width:100%;max-width:360px';
+  box.appendChild(q);
+  var secs=[['서버 모양(이름 고정)',function(k){ return !!SERVER[k]; }],['화면용',function(k){ return !SERVER[k]&&!FIND[k]; }],['Feather 전체',function(k){ return !!FIND[k]; }]];
+  var parts=[];
+  secs.forEach(function(sc){ var ks=keys.filter(sc[1]); if(!ks.length) return;
+    var w=el('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; var h=el('strong',null,sc[0]+' '+ks.length+'개'); w.appendChild(h);
+    var gr=el('div'); gr.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px';
+    ks.forEach(function(k){ var t=tileFor('아이콘',k,false); t.setAttribute('data-q',(nameOf('아이콘',k)+' '+(FIND[k]||'')).toLowerCase()); gr.appendChild(t); });
+    w.appendChild(gr); box.appendChild(w); parts.push({w:w,h:h,gr:gr,label:sc[0],total:ks.length}); });
+  function apply(){ var v=q.value.trim().toLowerCase(); iconQ=q.value; parts.forEach(function(pt){ var n=0; [].forEach.call(pt.gr.children,function(t){ var hit=!v||t.getAttribute('data-q').indexOf(v)>=0; t.hidden=!hit; if(hit) n++; }); pt.w.hidden=(n===0); pt.h.textContent=pt.label+' '+(v?n+' / ':'')+pt.total+'개'; }); }
+  q.oninput=apply; apply(); return box;
+}
 function fontGrid(keys){
   /* 글자꼴: 가로 = 보통 · 강조, 세로 = 크기 순서(표지 → 꼬리표). 묶음 상자 없이 색 격자처럼 칸만 */
   var box=el('div','panel hues'); var bases={};
@@ -627,7 +644,7 @@ function renderBody(keepFocus){
     Object.keys(over[g]||{}).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
     else if(g==='색'){ rows=colorGrid(keys); }
-    else if(g==='아이콘'){ keys.sort(function(a,b){ return (SERVER[b]?1:0)-(SERVER[a]?1:0); }); rows=listGrid(g,keys); }
+    else if(g==='아이콘'){ rows=iconGrid(keys); }
     else if(g==='투명'){ rows=alphaGrid(keys); }
     else if(g==='글자꼴'){ rows=fontGrid(keys); }
     else { rows=listGrid(g,keys); }
