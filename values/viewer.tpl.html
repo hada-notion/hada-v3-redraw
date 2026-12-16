@@ -1544,7 +1544,7 @@ function npGet(root,path){ if(path==='') return root; var n=root; path.split('.'
 function npParent(path){ var a=path.split('.'); a.pop(); return a.join('.'); }
 /* 모듈 그룹(코드 열 자리 단위: M10~M19 = 한 그룹). 이름은 파일 기본 + 이 브라우저에서 더한 것 */
 var MGKEY='hada-module-groups-v1';
-var MGROUPS0={M10:{이름:'기본 모듈',안내:'여러 공용 보기가 같이 쓰는 머리 · 제목 줄 · 탭 · 도구 줄 · 줄 상세'},M20:{이름:'공용 틀',안내:'대문 · 로그인 · 사이드바 · 상단 · 채팅창'},M30:{이름:'공용 표',안내:'명세 + 자료 → 표'},M40:{이름:'공용 카드',안내:'카드 격자 · 정보 카드 · 빈 상태'},M50:{이름:'공용 체크',안내:'집계 줄 · 체크 목록'},M60:{이름:'도구 팝오버',안내:'검색 · 필터 · 정렬 · 숨기기 · 그룹화 · 보기 · 저장/초기화'},M70:{이름:'공용 피드',안내:'글 목록 · 글쓰기'},M80:{이름:'공용 대시',안내:'지표 · 위젯'},M90:{이름:'공용 매트릭스',안내:'행 × 열 칸'},M100:{이름:'공용 캘린더',안내:'월 · 주 · 일 · 목록'},M110:{이름:'공용 시간 격자',안내:'요일 × 시간 블록'},M120:{이름:'입력 · 날짜',안내:'날짜 · 시각 · 시작/종료 짝 · 년월 (hada-range · hada-month 모양)'},M130:{이름:'입력 · 글 · 파일',안내:'긴 글 문서 편집기(hada-doc) · 사진 · 파일'},M140:{이름:'입력 · 고르기',안내:'선택 · 여러 선택 · 색 · 상태 고르기'},M150:{이름:'공용틀 · 창',안내:'관 전환 · 프로필 · 작업 중 — 틀 재료 신호로 겹쳐 열리는 창'}};
+var MGROUPS0={M10:{이름:'기본 모듈',안내:'여러 공용 보기가 같이 쓰는 머리 · 제목 줄 · 탭 · 도구 줄 · 줄 상세'},M20:{이름:'공용 틀',안내:'대문 · 로그인 · 사이드바 · 상단 · 채팅창'},M30:{이름:'공용 표',안내:'명세 + 자료 → 표'},M40:{이름:'공용 카드',안내:'카드 격자 · 정보 카드 · 빈 상태'},M50:{이름:'공용 체크',안내:'집계 줄 · 체크 목록'},M60:{이름:'도구 팝오버',안내:'검색 · 필터 · 정렬 · 숨기기 · 그룹화 · 보기 · 저장/초기화'},M70:{이름:'공용 피드',안내:'글 목록 · 글쓰기'},M80:{이름:'공용 대시',안내:'지표 · 위젯'},M90:{이름:'공용 매트릭스',안내:'행 × 열 칸'},M100:{이름:'공용 캘린더',안내:'월 · 주 · 일 · 목록'},M110:{이름:'공용 시간 격자',안내:'요일 × 시간 블록'},M120:{이름:'입력 · 날짜',안내:'날짜 · 시각 · 시작/종료 짝 · 년월 (hada-range · hada-month 모양)'},M130:{이름:'입력 · 글 · 파일',안내:'긴 글 문서 편집기(hada-doc) · 사진 · 파일'},M140:{이름:'입력 · 고르기',안내:'선택 · 여러 선택 · 색 · 상태 고르기'},M150:{이름:'공용틀 · 창',안내:'관 전환 · 프로필 · 작업 중 — 틀 재료 신호로 겹쳐 열리는 창'},M160:{이름:'공용 목록',안내:'리스트 · 카드 · 묶음 머리 · 셈 칩'},M170:{이름:'공용 갤러리',안내:'가로 16:9 · 세로 3:4 · 표지 배지'},M180:{이름:'공용 교차표',안내:'Y × X 축 · 합계 · 좁은 꼴 · 연간'},M190:{이름:'공용 그릇',안내:'격자 카드 · 개별 페이지 머리 · 속성 폼 · 보조창 머리 · 보기 머리 줄'}};
 var MGUSER={}; try{ MGUSER=JSON.parse(localStorage.getItem(MGKEY)||'{}')||{}; }catch(e){ MGUSER={}; }
 function mGroups(){ var g=Object.assign({},MGROUPS0,MGUSER); Object.keys(declMods()).forEach(function(c){ var k='M'+Math.floor(Number(c.slice(1))/10)+'0'; if(!g[k]) g[k]={이름:k+' 그룹',안내:''}; }); return g; }
 function mGroupOf(c){ return 'M'+Math.floor(Number(c.slice(1))/10)+'0'; }
@@ -1866,7 +1866,7 @@ var VB_TYPES=[
  {k:'클래스',키:'cls',이름:'클래스',폭:'열폭-기본',v:['중3 수학 A','초6 영어','고1 수학']},
  {k:'긴 글',키:'memo',이름:'상담 기록',폭:'열폭-기본',v:['수학 진도와 시간표를 안내함.','방문 상담 일정을 잡음.','교재 문의.']},
  {k:'사진',키:'photo',이름:'사진',폭:'열폭-체크',v:['','','']}];
-var VB_VIEWS=[['표','M30'],['카드','M42'],['리스트',''],['갤러리',''],['캘린더','M103'],['피드','M70'],['교차표',''],['정보','']];
+var VB_VIEWS=[['표','M30'],['카드','M42'],['리스트','M160'],['갤러리','M170'],['캘린더','M103'],['피드','M70'],['교차표','M180'],['정보','M197']];
 var VB_NEED={갤러리:'사진',캘린더:'날짜',피드:'긴 글'};
 var VB_BOX={'메뉴 페이지':[1160,820],'개별 페이지':[1160,820],'보조창':[380,820],'격자 카드':[360,300]};
 var VB={ly:'한 단',box:'메뉴 페이지',ratio:'1:1',sel:0,ltab:'배치',rtab:'보기',on:['학생','상태','날짜','선택','연락처','직원','클래스'],panes:[{view:'표',hidden:[]},{view:'캘린더',hidden:[]},{view:'카드',hidden:[]},{view:'피드',hidden:[]}],pop:null,log:[]};
@@ -1885,7 +1885,7 @@ function vbView(p,narrow){ var pn=VB.panes[p], v=pn.view, code=(VB_VIEWS.filter(
   if(code==='M103'){ var dt=VB_TYPES[2], wk=[]; for(var w0=0;w0<5;w0++){ var ds=[]; for(var d0=0;d0<7;d0++){ var day=w0*7+d0-1, ev=[]; dt.d.forEach(function(x,i){ if(x===day) ev.push({id:String(i),제목:VB_TYPES[0].v[i].replace(/\(.*\)/,''),시각:'',띠:'색-파랑-5',바탕:'색-파랑-1'}); });
       var inM=day>0&&day<=31, dn=inM?day:(day<=0?30+day:day-31); ds.push({'날짜 값':'2026-12-'+day,날짜:String(dn),'날짜 바탕':day===16?'뜻-강조':'없음','날짜 색':day===16?'뜻-강조-위글자':!inM?'뜻-글-힌트':(d0===0?'뜻-글-위험':d0===6?'뜻-요일-토':'뜻-글-본문'),'칸 바탕':inM?'색-회색-1':'색-회색-2','공휴일':'',일정들:ev,더보기:'',상태:''}); } wk.push({날들:ds}); }
     return declHtml('M103',{열들:'일월화수목금토'.split('').map(function(x,i){ return {요일:x,'요일 색':i===0?'뜻-글-위험':i===6?'뜻-요일-토':'뜻-글-본문'}; }),주들:wk},['월간']); }
-  return ''; }
+  return '<div style="font:var(--글자꼴-세부설명);color:var(--뜻-글-힌트);margin-bottom:var(--간격-기본)">'+v+' — 모듈 예시로 그림(명세 · 자료 연결은 다음 판)</div>'+declHtml(code,{},[],{}); }
 function viewBench(w){ document.body.classList.add('fitv'); meCss();
   var grid=el('div'); grid.style.cssText='display:grid;grid-template-columns:240px minmax(0,1fr) 300px;height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
   var L=el('div'); L.style.cssText='display:flex;flex-direction:column;gap:4px;padding:10px;border-right:1px solid var(--ui-line);overflow:auto';
@@ -1928,7 +1928,7 @@ function viewBench(w){ document.body.classList.add('fitv'); meCss();
     else { R.appendChild(el('div','pv-note','유형마다 공용 표(M30) 칸이 전용 부품으로 그리는지, 보기마다 모듈이 있는지 봅니다.'));
       var row=function(ok,a,b){ var r=el('div'); r.style.cssText='display:flex;gap:6px;font-size:12px;align-items:baseline'; var m=el('b',null,ok===true?'✓':ok===false?'✗':'△'); m.style.color=ok===true?'var(--뜻-글-성공)':ok===false?'var(--뜻-글-위험)':'var(--뜻-글-주의)'; r.appendChild(m); r.appendChild(el('span',null,a)); var s3=el('span','pv-note',b); s3.style.marginLeft='auto'; r.appendChild(s3); R.appendChild(r); };
       R.appendChild(el('strong',null,'유형 → 표 칸')); VB_TYPES.forEach(function(t){ row(t.종류?true:null,t.k,t.종류?'전용 칸('+t.종류+')':'글로 대신 — 전용 칸 부품 필요'); });
-      R.appendChild(el('strong',null,'보기 → 모듈')); VB_VIEWS.forEach(function(x){ row(x[1]?!!declMods()[x[1]]:false,x[0],x[1]||'하위 세션 대기'); }); }
+      R.appendChild(el('strong',null,'보기 → 모듈')); VB_VIEWS.forEach(function(x){ row(x[1]&&declMods()[x[1]]?(['M30','M42','M103','M70'].indexOf(x[1])>=0?true:null):false,x[0],(x[1]||'없음')+(['M30','M42','M103','M70'].indexOf(x[1])>=0?' · 자료 연결':' · 예시로만')); }); }
     R.appendChild(el('strong',null,'신호 기록')); if(!VB.log.length) R.appendChild(el('div','pv-note','도구 줄 ⚙ · 열 머리 · 줄 · 카드를 눌러 보세요')); VB.log.slice(0,14).forEach(function(l){ var d=el('div',null,l); d.style.cssText='font:11.5px/1.5 ui-monospace,Menlo,monospace'; R.appendChild(d); }); };
   drawSide();
   C.appendChild(el('div','me-foot','공용보기 = 배치 × 그릇 × 데이터 유형 · 도구 줄 ⚙ 보기 설정 → 보기 방식(M66)으로 보기를 바꿉니다 · 오른쪽 점검에서 ✗ · △를 줄여 가며 다듬습니다'));
