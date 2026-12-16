@@ -96,6 +96,11 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .tiles{padding:14px;background:var(--ui-code);overflow-x:auto}
 .tgrid{display:grid;grid-template-columns:repeat(9,minmax(86px,1fr));gap:8px;margin-left:64px;min-width:816px}
 .tgrid .tile{padding:6px;gap:4px}
+.fl .frow{grid-template-columns:56px minmax(0,1fr)}
+.fl .tile{flex-direction:row;align-items:center;gap:16px;padding:10px 14px}
+.fl .tile .tname{display:none}
+.fl .tile .pvw{flex:1.3;flex-direction:row;align-items:center;gap:12px;min-height:36px;overflow:hidden;justify-content:flex-start}
+.fl .tile .val{font-size:12px;white-space:nowrap}
 .wlist{display:flex;flex-direction:column;gap:8px;margin-left:64px;min-width:816px}
 .wlist .tile{flex-direction:row;align-items:center;gap:16px;padding:10px 14px}
 .wlist .tile .tname{order:-1;width:210px;flex:none;font-size:12px}
@@ -441,6 +446,16 @@ function usageBox(g,k){
   }
   return box;
 }
+function listGrid(g,keys){
+  /* 선 · 폭 · 모서리 · 간격 …: 왼쪽에 짧은 이름, 오른쪽에 칸 하나(모양 · 값 · 쓰는 곳) — 글자꼴과 같은 틀 */
+  var box=el('div','panel hues fl'); var pf=PREFIX[g]||'';
+  keys.forEach(function(k){
+    var row=el('div','frow'); var lab=el('span','hn'); lab.style.fontSize='11.5px'; lab.style.overflowWrap='anywhere';
+    var nm=nameOf(g,k); lab.textContent=(pf && nm.indexOf(pf)===0)?nm.slice(pf.length):nm; row.appendChild(lab);
+    row.appendChild(tileFor(g,k,true)); box.appendChild(row);
+  });
+  return box;
+}
 function fontGrid(keys){
   /* 글자꼴: 가로 = 보통 · 강조, 세로 = 크기 순서(표지 → 꼬리표). 묶음 상자 없이 색 격자처럼 칸만 */
   var box=el('div','panel hues'); var bases={};
@@ -506,7 +521,7 @@ function renderBody(keepFocus){
     else if(g==='색'){ rows=colorGrid(keys); }
     else if(g==='투명'){ rows=alphaGrid(keys); }
     else if(g==='글자꼴'){ rows=fontGrid(keys); }
-    else { var tg=el('div','wlist'); keys.forEach(function(k){ tg.appendChild(tileFor(g,k,true)); }); rows.appendChild(tg); }
+    else { rows=listGrid(g,keys); }
     sec.appendChild(rows); if(g==='글자꼴'||g==='색') sec.appendChild(addForm(g)); body.appendChild(sec);
   });
   if(aid){ var again=body.querySelector('[aria-label="'+aid.replace(/"/g,'\\"')+'"]'); if(again){ again.focus(); try{ if(sel && sel[0]!=null) again.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
