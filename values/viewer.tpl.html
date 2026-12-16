@@ -907,6 +907,8 @@ function userPartsSave(){ try{ localStorage.setItem('hada-user-parts-v1',JSON.st
   seeds.forEach(function(r){ var id=r.code+'-'+r.style, pan=r['판']||1, was=done[id], wasPan=typeof was==='object'?was.판:(was?1:0);
     if(was&&pan>wasPan){ var ui=-1; USERPARTS.forEach(function(u,i){ if(u.code===r.code&&String(u.style)===String(r.style)) ui=i; }); var prevKey=typeof was==='object'?was.h:r['이전']; if(ui>=0&&prevKey&&key(USERPARTS[ui])===prevKey){ var nr=JSON.parse(JSON.stringify(r)); delete nr['이전']; USERPARTS[ui]=nr; added++; } done[id]={판:pan,h:key(r)}; return; }
     if(was) return; done[id]={판:pan,h:key(r)}; if(USERPARTS.some(function(u){ return u.code===r.code&&String(u.style)===String(r.style); })) return; USERPARTS.push(JSON.parse(JSON.stringify(r))); added++; });
+  /* 지움(대표 261216 "필요 없는 것 삭제"): 견본에서 뺀 부품은 손대지 않았으면 이 브라우저에서도 뺀다 */
+  ((MODS.seeds['지움'])||[]).forEach(function(id){ var was=done[id]; if(!was) return; var h=typeof was==='object'?was.h:null; var n0=USERPARTS.length; USERPARTS=USERPARTS.filter(function(u){ return !(u.code+'-'+u.style===id&&(!h||key(u)===h)); }); if(USERPARTS.length!==n0) added++; delete done[id]; });
   try{ localStorage.setItem('hada-seeded-v1',JSON.stringify(done)); if(added) localStorage.setItem('hada-user-parts-v1',JSON.stringify(USERPARTS)); }catch(e){} })();
 snap();
 var BPROPS=[['글자꼴','font','글자꼴-'],['글 색','color','뜻-'],['바탕','background','뜻-'],['모서리','border-radius','모서리-'],['선','border','선-'],['테두리 색','border-color','뜻-'],['안쪽 여백','padding','간격-'],['그림자','box-shadow','그림자-'],['투명도','opacity','투명-']];
@@ -1507,7 +1509,7 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
       if(s.출처==='칸 값'){ var cv=cellVal(ctx); if(s.변환==='옵션 바탕') v=optTok(ctx,cv,'바탕'); else if(s.변환==='옵션 글자') v=optTok(ctx,cv,'글자'); else if(s.변환==='옵션 점') v=optTok(ctx,cv,'점'); else v=cv==null?'':String(cv); } var ok=s.공통||s.이름; if(v===undefined&&ctx.over&&ok&&(ok in ctx.over)&&s.출처!=='목록 항목') v=ctx.over[ok]; if(v===undefined) v=s.예시; if(v!==undefined) slots[k]=v; });
     fillSlots(rec.노드,slots);
     var extra=''; if(rec.값&&rec.값.받음){ var o={}; Object.keys(rec.값.받음).forEach(function(pr){ var sl=rec.값.받음[pr]; if(sl in slots) o[pr]=slots[sl]; }); if(Object.keys(o).length) extra=boxDecls(o); }
-    extra+=sizeCss(n,pdir); if(!shown(n,ctx)) extra+=(pdir==='가로'||n.폭)?HIDE:'display:none;';
+    extra+=sizeCss(n,pdir); if(!shown(n,ctx)) extra+=((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)?HIDE:'display:none;';
     var h=nodeHtml(rec.노드,[],true,rec,familyClass(rec.code));
     var sig=''; if(n.동작&&n.동작.종류==='올려 보내기'){ var val=n.동작.고정값!=null&&n.동작.고정값!==''?n.동작.고정값:(n.동작.실을값?look(ctx,n.동작.실을값):''); if(val===undefined&&n.동작.실을값) val=slots[n.동작.실을값]; sig=' data-신호="'+esc(n.동작.이름||'')+'" data-값="'+esc(val==null?'':val)+'" style="cursor:pointer"'; }
     h=h.replace(/^<div class="([^"]*)"/,'<div class="$1'+(hoverOnly(n)?' h-only':'')+(n.안&&n.안.length?' h-row':'')+'" data-부품="'+code+'"'+NP(path));
@@ -1540,7 +1542,7 @@ function npGet(root,path){ if(path==='') return root; var n=root; path.split('.'
 function npParent(path){ var a=path.split('.'); a.pop(); return a.join('.'); }
 /* 모듈 그룹(코드 열 자리 단위: M10~M19 = 한 그룹). 이름은 파일 기본 + 이 브라우저에서 더한 것 */
 var MGKEY='hada-module-groups-v1';
-var MGROUPS0={M10:{이름:'표',안내:'표 보기용 — 머리 · 표 · 줄 상세'},M20:{이름:'틀',안내:'틀 자리에 끼우는 모듈 — 위 줄 · 사이드 메뉴 · 검색 · 채팅'},M30:{이름:'정보 카드',안내:'정보 카드 보기용'},M40:{이름:'카드',안내:'카드 보기용 — 카드 격자 · 빈 상태'},M50:{이름:'체크',안내:'체크 보기용 — 집계 줄 · 체크 목록'}};
+var MGROUPS0={M10:{이름:'표',안내:'표 보기용 — 머리 · 표 · 줄 상세'},M20:{이름:'틀',안내:'틀 자리에 끼우는 모듈 — 위 줄 · 사이드 메뉴 · 검색 · 채팅'},M30:{이름:'정보 카드',안내:'정보 카드 보기용'},M40:{이름:'카드',안내:'카드 보기용 — 카드 격자 · 빈 상태'},M50:{이름:'체크',안내:'체크 보기용 — 집계 줄 · 체크 목록'},M70:{이름:'피드',안내:'피드 보기용 — 글 목록 · 글쓰기'},M80:{이름:'대시',안내:'대시 보기용 — 지표 · 위젯'},M90:{이름:'매트릭스',안내:'매트릭스 보기용 — 행 × 열 칸'}};
 var MGUSER={}; try{ MGUSER=JSON.parse(localStorage.getItem(MGKEY)||'{}')||{}; }catch(e){ MGUSER={}; }
 function mGroups(){ var g=Object.assign({},MGROUPS0,MGUSER); Object.keys(declMods()).forEach(function(c){ var k='M'+Math.floor(Number(c.slice(1))/10)+'0'; if(!g[k]) g[k]={이름:k+' 그룹',안내:''}; }); return g; }
 function mGroupOf(c){ return 'M'+Math.floor(Number(c.slice(1))/10)+'0'; }
@@ -1721,50 +1723,66 @@ function moduleEditor(){
   grid.appendChild(L); grid.appendChild(C); grid.appendChild(RW); w.appendChild(grid); return w; }
 /* ===== 보기 층: 공용 표 시험(대표 261216) — 명세(열들) + 자료(줄들)를 넣으면 공용 표(M15)가 그 모양대로 그려진다. 입력이 바뀌면 출력이 바뀜 ===== */
 var VP_PRESETS={
- '학생 · 신규문의':{열들:[{키:'name',이름:'이름',종류:'이름',폭:'열폭-이름'},{키:'status',이름:'상태',종류:'상태',폭:'열폭-기본',옵션:{'신규문의':'파랑','등록':'초록','보류':'주황'}},{키:'asked_at',이름:'문의일',종류:'날짜',폭:'열폭-기본'},{키:'step',이름:'상담 단계',종류:'선택',폭:'열폭-기본',옵션:{}},{키:'route',이름:'문의 경로',종류:'선택',폭:'열폭-기본',옵션:{'인스타그램':'빨강','신청서':'주황','블로그':'초록','전화':'기본'}},{키:'school',이름:'학교',종류:'글',폭:'열폭-기본'},{키:'grade',이름:'학년',종류:'선택',폭:'열폭-체크'},{키:'phone',이름:'보호자 연락처',종류:'전화',폭:'열폭-기본'}],
+ '학생 · 신규문의':{머리:{탭들:[{id:'신규문의',아이콘:'아이콘-inbox',이름:'신규문의',거르기:{키:'status',값:'신규문의'}},{id:'등록',아이콘:'아이콘-users',이름:'등록',거르기:{키:'status',값:'등록'}},{id:'전체',아이콘:'아이콘-table',이름:'전체'}],'추가 글':'학생 추가'},열들:[{키:'name',이름:'이름',종류:'이름',폭:'열폭-이름'},{키:'status',이름:'상태',종류:'상태',폭:'열폭-기본',옵션:{'신규문의':'파랑','등록':'초록','보류':'주황'}},{키:'asked_at',이름:'문의일',종류:'날짜',폭:'열폭-기본'},{키:'step',이름:'상담 단계',종류:'선택',폭:'열폭-기본',옵션:{}},{키:'route',이름:'문의 경로',종류:'선택',폭:'열폭-기본',옵션:{'인스타그램':'빨강','신청서':'주황','블로그':'초록','전화':'기본'}},{키:'school',이름:'학교',종류:'글',폭:'열폭-기본'},{키:'grade',이름:'학년',종류:'선택',폭:'열폭-체크'},{키:'phone',이름:'보호자 연락처',종류:'전화',폭:'열폭-기본'}],
   줄들:[{id:'1',name:'예시 가',status:'신규문의',asked_at:'12/15(화) 15:55',step:'',route:'인스타그램',school:'예시중학교',grade:'중3',phone:'010-0000-0002'},{id:'2',name:'예시 나',status:'신규문의',asked_at:'12/15(화) 15:20',step:'방문',route:'전화',school:'예시초등학교',grade:'초6',phone:'010-0000-0001'},{id:'3',name:'예시 다',status:'신규문의',asked_at:'12/13(일) 14:48',step:'전화',route:'신청서',school:'예시중학교',grade:'중2',phone:'010-0000-0001'},{id:'4',name:'예시 라',status:'신규문의',asked_at:'12/11(금) 19:41',step:'오리엔테이션',route:'블로그',school:'예시중학교',grade:'중1',phone:'010-0000-0009'}]},
- '수납':{열들:[{키:'student',이름:'학생',종류:'이름',폭:'열폭-이름'},{키:'amount',이름:'금액',종류:'수',폭:'열폭-기본'},{키:'paid_at',이름:'납부일',종류:'날짜',폭:'열폭-기본'},{키:'state',이름:'상태',종류:'상태',폭:'열폭-기본',옵션:{'완료':'초록','미납':'빨강'}}],
+ '수납':{머리:{탭들:[{id:'전체',아이콘:'아이콘-table',이름:'전체'},{id:'미납',아이콘:'아이콘-clock',이름:'미납',거르기:{키:'state',값:'미납'}},{id:'완료',아이콘:'아이콘-check-circle',이름:'완료',거르기:{키:'state',값:'완료'}}],기간:'2026년 12월','추가 글':'수납 추가'},열들:[{키:'student',이름:'학생',종류:'이름',폭:'열폭-이름'},{키:'amount',이름:'금액',종류:'수',폭:'열폭-기본'},{키:'paid_at',이름:'납부일',종류:'날짜',폭:'열폭-기본'},{키:'state',이름:'상태',종류:'상태',폭:'열폭-기본',옵션:{'완료':'초록','미납':'빨강'}}],
   줄들:[{id:'p1',student:'예시 가',amount:'320,000',paid_at:'2026-12-01',state:'완료'},{id:'p2',student:'예시 나',amount:'280,000',paid_at:'',state:'미납'},{id:'p3',student:'예시 다',amount:'300,000',paid_at:'2026-12-03',state:'완료'}]},
- '빈 자료':{열들:[{키:'name',이름:'이름',종류:'이름',폭:'열폭-이름'},{키:'memo',이름:'메모',종류:'글',폭:'열폭-기본'}],줄들:[]}};
-var VP={preset:'학생 · 신규문의',spec:null,data:null,state:{'고른 줄':[],정렬:null,'연 줄':''},w:'넓음',log:[],err:''};
-function vpLoad(name){ VP.preset=name; VP.spec=JSON.stringify(VP_PRESETS[name].열들,null,1); VP.data=JSON.stringify(VP_PRESETS[name].줄들,null,1); VP.state={'고른 줄':[],정렬:null,'연 줄':''}; VP.log=[]; VP.err=''; }
+ '빈 자료':{머리:{탭들:[{id:'전체',아이콘:'아이콘-table',이름:'전체'}],'추가 글':'항목 추가'},열들:[{키:'name',이름:'이름',종류:'이름',폭:'열폭-이름'},{키:'memo',이름:'메모',종류:'글',폭:'열폭-기본'}],줄들:[]}};
+var VP_KINDS=[{이름:'싱글 칼럼 그리드',설명:'한 줄에 항목 하나 — 열이 위아래로 맞춰진 표 · 목록 (탭 · 도구 줄 + 공용 표)'}];
+var VP={kind:'싱글 칼럼 그리드',preset:'학생 · 신규문의',spec:null,data:null,head:null,state:{'고른 줄':[],정렬:null,'연 줄':'','고른 탭':''},w:'넓음',log:[],err:''};
+function vpLoad(name){ VP.preset=name; VP.spec=JSON.stringify(VP_PRESETS[name].열들,null,1); VP.data=JSON.stringify(VP_PRESETS[name].줄들,null,1); var hd=VP_PRESETS[name].머리||{탭들:[]}; VP.head=JSON.stringify(hd,null,1); VP.state={'고른 줄':[],정렬:null,'연 줄':'','고른 탭':(hd.탭들&&hd.탭들[0]&&hd.탭들[0].id)||''}; VP.log=[]; VP.err=''; }
 function viewPlay(){ if(VP.spec==null) vpLoad(VP.preset); document.body.classList.add('fitv');
   var w=el('div','fwrap');
-  var sub=el('div','subnav'); Object.keys(VP_PRESETS).forEach(function(k){ var b=el('button',null,k); b.type='button'; b.title='예시 명세 · 자료 넣기'; b.setAttribute('aria-selected',String(VP.preset===k)); b.onclick=function(){ vpLoad(k); showLayer(); }; sub.appendChild(b); }); ctxAdd(sub);
+  /* 위 줄 = 공용 보기 종류(대표 261216: 싱글 칼럼 그리드부터). 예시 자료는 왼쪽 입력 위 고르개로 */
+  var sub=el('div','subnav'); VP_KINDS.forEach(function(k){ var b=el('button',null,k.이름); b.type='button'; b.title=k.설명; b.setAttribute('aria-selected',String(VP.kind===k.이름)); b.onclick=function(){ VP.kind=k.이름; showLayer(); }; sub.appendChild(b); }); ctxAdd(sub);
   var grid=el('div'); grid.style.cssText='display:grid;grid-template-columns:340px minmax(0,1fr) 260px;height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
   /* 왼쪽: 입력 */
   var L=el('div'); L.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-right:1px solid var(--ui-line);min-height:0;overflow:auto';
+  var pr=el('div'); pr.style.cssText='display:flex;gap:8px;align-items:center'; pr.appendChild(el('strong',null,'예시 자료')); var ps=document.createElement('select'); Object.keys(VP_PRESETS).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=k; if(VP.preset===k) o.selected=true; ps.appendChild(o); }); ps.onchange=function(){ vpLoad(ps.value); showLayer(); }; pr.appendChild(ps); L.appendChild(pr);
   L.appendChild(el('strong',null,'입력 ① 명세 — 열들'));
   L.appendChild(el('div','pv-note','열마다 키(서버 칸 이름) · 이름 · 종류(이름 · 글 · 날짜 · 수 · 전화 · 상태 · 선택) · 폭(값 이름) · 옵션(값 → 색). 메뉴가 서버 표에서 만들어 넘겨 줄 것입니다.'));
   var t1=document.createElement('textarea'); t1.value=VP.spec; t1.style.cssText='flex:1.2;min-height:160px;font:11.5px/1.45 ui-monospace,Menlo,monospace'; L.appendChild(t1);
   L.appendChild(el('strong',null,'입력 ② 자료 — 줄들 (서버 값)'));
   var t2=document.createElement('textarea'); t2.value=VP.data; t2.style.cssText='flex:1;min-height:140px;font:11.5px/1.45 ui-monospace,Menlo,monospace'; L.appendChild(t2);
+  L.appendChild(el('strong',null,'입력 ③ 탭 · 도구 (메뉴)'));
+  L.appendChild(el('div','pv-note','탭들(id · 아이콘 · 이름 · 거르기 {키, 값}) · 기간(있으면 기간 고르개가 보임) · 추가 글(있으면 추가 버튼이 보임). 탭 수는 자료에서 셉니다.'));
+  var t3=document.createElement('textarea'); t3.value=VP.head; t3.style.cssText='flex:.8;min-height:110px;font:11.5px/1.45 ui-monospace,Menlo,monospace'; L.appendChild(t3);
   var er=el('div','pv-note',VP.err); er.style.color='var(--ui-danger,#B4231F)'; L.appendChild(er);
-  var tm=null; var apply=function(){ clearTimeout(tm); tm=setTimeout(function(){ try{ JSON.parse(t1.value); JSON.parse(t2.value); VP.spec=t1.value; VP.data=t2.value; VP.err=''; drawOut(); er.textContent=''; }catch(x){ er.textContent='JSON 모양이 맞지 않습니다: '+x.message; } },250); };
-  t1.oninput=apply; t2.oninput=apply;
+  var tm=null; var apply=function(){ clearTimeout(tm); tm=setTimeout(function(){ try{ JSON.parse(t1.value); JSON.parse(t2.value); JSON.parse(t3.value); VP.spec=t1.value; VP.data=t2.value; VP.head=t3.value; VP.err=''; drawOut(); er.textContent=''; }catch(x){ er.textContent='JSON 모양이 맞지 않습니다: '+x.message; } },250); };
+  t1.oninput=apply; t2.oninput=apply; t3.oninput=apply;
   /* 가운데: 출력 */
   var C=el('div'); C.style.cssText='display:flex;flex-direction:column;min-height:0;background:#E9E7E2';
   var bar=el('div'); bar.style.cssText='display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ui-line);background:var(--ui-panel);flex-wrap:wrap';
-  bar.appendChild(el('span','pv-note','출력 — 공용 표(M15) · 칸 폭'));
+  bar.appendChild(el('span','pv-note','출력 — '+VP.kind+' = 탭 · 도구 줄(M16) + 공용 표(M15) · 칸 폭'));
   var WD={좁음:Number(eff('폭','칸폭-좁은-끝'))||480,보통:Number(eff('폭','칸폭-보통-끝'))||960,넓음:1300};
   ['좁음','보통','넓음'].forEach(function(b){ var x=el('button',null,b+' · '+WD[b]); x.type='button'; x.setAttribute('aria-pressed',String(VP.w===b)); if(VP.w===b){ x.style.background='var(--ui-code)'; x.style.fontWeight='600'; } x.onclick=function(){ VP.w=b; showLayer(); }; bar.appendChild(x); });
-  var rs=el('button',null,'상태 처음으로'); rs.type='button'; rs.style.marginLeft='auto'; rs.onclick=function(){ VP.state={'고른 줄':[],정렬:null,'연 줄':''}; VP.log=[]; drawOut(); }; bar.appendChild(rs);
+  var rs=el('button',null,'상태 처음으로'); rs.type='button'; rs.style.marginLeft='auto'; rs.onclick=function(){ var hd=JSON.parse(VP.head||'{}'); VP.state={'고른 줄':[],정렬:null,'연 줄':'','고른 탭':(hd.탭들&&hd.탭들[0]&&hd.탭들[0].id)||''}; VP.log=[]; drawOut(); }; bar.appendChild(rs);
   C.appendChild(bar); var cv=el('div'); cv.style.cssText='flex:1;overflow:auto;padding:28px 20px'; C.appendChild(cv);
   /* 오른쪽: 보기 상태 · 신호 */
   var R=el('div'); R.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-left:1px solid var(--ui-line);min-height:0;overflow:auto';
   var stB=el('div'), lgB=el('div');
-  var drawOut=function(){ var spec=JSON.parse(VP.spec), rows=JSON.parse(VP.data);
+  var drawOut=function(){ var spec=JSON.parse(VP.spec), rows=JSON.parse(VP.data), head=JSON.parse(VP.head||'{}'), all=rows;
+    var hit=function(t,r){ var g=t&&t.거르기; return !g||String(r[g.키]==null?'':r[g.키])===String(g.값); };
+    var tabs=(head.탭들||[]).map(function(t){ return {id:String(t.id),아이콘:t.아이콘||'아이콘-list',이름:t.이름||t.id,수:String(all.filter(function(r){ return hit(t,r); }).length)}; });
+    var curT=(head.탭들||[]).filter(function(t){ return String(t.id)===VP.state['고른 탭']; })[0]; rows=rows.filter(function(r){ return hit(curT,r); });
     if(VP.state.정렬){ var k=VP.state.정렬.키, d=VP.state.정렬.방향==='▲'?1:-1; rows=rows.slice().sort(function(a,b){ return d*String(a[k]==null?'':a[k]).localeCompare(String(b[k]==null?'':b[k]),'ko',{numeric:true}); }); }
     var cols=spec.map(function(c){ var o=Object.assign({},c); if(VP.state.정렬&&VP.state.정렬.키===c.키) o.이름=c.이름+' '+VP.state.정렬.방향; return o; });
-    cv.textContent=''; var bx=mvBox(declHtml('M15',{열들:cols,줄들:rows},[],{state:{'고른 줄':VP.state['고른 줄'].concat(VP.state['연 줄']?[VP.state['연 줄']]:[])}}),WD[VP.w],0); var mv=bx.querySelector('.mv'); mv.style.height='auto'; mv.style.background='var(--색-흰)'; mv.style.overflow='auto'; mv.style.borderRadius='var(--모서리-큰)'; mv.style.padding='var(--간격-기본) 0'; cv.appendChild(bx);
+    var headOver={탭들:tabs,기간:head.기간||'','추가 글':head['추가 글']||''};
+    cv.textContent=''; var bx=mvBox('<div style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0"><div data-보기칸="탭 · 도구 줄" style="display:flex;padding:0 var(--간격-틀);border-bottom:var(--선-구분)">'+declHtml('M16',headOver,[],{state:{'고른 탭':VP.state['고른 탭']}})+'</div><div data-보기칸="본문" style="display:flex;flex-direction:column;padding-top:var(--간격-기본);overflow:auto;min-width:0">'+declHtml('M15',{열들:cols,줄들:rows},[],{state:{'고른 줄':VP.state['고른 줄'].concat(VP.state['연 줄']?[VP.state['연 줄']]:[])}})+'</div></div>',WD[VP.w],0); var mv=bx.querySelector('.mv'); mv.style.height='auto'; mv.style.background='var(--색-흰)'; mv.style.overflow='hidden'; mv.style.maxWidth='100%'; mv.style.borderRadius='var(--모서리-큰)'; mv.style.padding='0 0 var(--간격-기본)'; cv.appendChild(bx);
     mv.addEventListener('click',function(e){ var sg=e.target.closest('[data-신호]'); if(!sg) return; e.stopPropagation(); var nm=sg.getAttribute('data-신호'), v=sg.getAttribute('data-값'); var msg='';
       if(nm==='열 머리 누름'){ var cur=VP.state.정렬; VP.state.정렬=cur&&cur.키===v?{키:v,방향:cur.방향==='▲'?'▼':'▲'}:{키:v,방향:'▲'}; msg='보기: 정렬 '+v+' '+VP.state.정렬.방향; }
       else if(nm==='체크 바뀜'){ var a=VP.state['고른 줄']; VP.state['고른 줄']=a.indexOf(v)>=0?a.filter(function(x){ return x!==v; }):a.concat([v]); msg='보기: 고른 줄 '+(VP.state['고른 줄'].join(', ')||'없음')+' → 메뉴: 일괄 작업 수'; }
-      else if(nm==='전체 체크'){ VP.state['고른 줄']=VP.state['고른 줄'].length?[]:JSON.parse(VP.data).map(function(r){ return String(r.id); }); msg='보기: 고른 줄 '+(VP.state['고른 줄'].length?'전부':'없음'); }
+      else if(nm==='전체 체크'){ VP.state['고른 줄']=VP.state['고른 줄'].length?[]:rows.map(function(r){ return String(r.id); }); msg='보기: 고른 줄 '+(VP.state['고른 줄'].length?'전부':'없음'); }
       else if(nm==='줄 누름'){ VP.state['연 줄']=v; msg='보기: 연 줄 '+v+' → 메뉴: 보조창 열기'; }
+      else if(nm==='탭 고름'){ VP.state['고른 탭']=v; VP.state['고른 줄']=[]; VP.state['연 줄']=''; msg='보기: 고른 탭 '+v+' → 줄 거르기'; }
+      else if(nm==='기간 바뀜') msg='메뉴: 기간 바꾸고 서버 다시 부르기';
+      else if(nm==='검색 열기') msg='보기: 검색 칸 열기';
+      else if(nm==='보기 설정') msg='보기: 열 설정 창 열기';
+      else if(nm==='인쇄') msg='틀: 인쇄';
+      else if(nm==='추가') msg='메뉴: 새 항목 창 열기';
       VP.log.unshift(nm+(v?' · '+v:'')+' → '+msg); VP.log=VP.log.slice(0,20); drawOut(); });
-    stB.textContent=''; [['정렬',VP.state.정렬?VP.state.정렬.키+' '+VP.state.정렬.방향:'—'],['고른 줄',VP.state['고른 줄'].join(', ')||'—'],['연 줄',VP.state['연 줄']||'—'],['열 수',spec.length],['줄 수',JSON.parse(VP.data).length]].forEach(function(x){ var r=el('div'); r.style.cssText='display:flex;gap:8px;font-size:12.5px'; r.appendChild(el('span','pv-note',x[0])); r.appendChild(el('b',null,String(x[1]))); stB.appendChild(r); });
-    lgB.textContent=''; if(!VP.log.length) lgB.appendChild(el('div','pv-note','표를 눌러 보세요: 열 머리 · 체크 · 줄')); VP.log.forEach(function(l){ var d=el('div',null,l); d.style.cssText='font:11.5px/1.5 ui-monospace,Menlo,monospace'; lgB.appendChild(d); }); };
+    stB.textContent=''; [['고른 탭',VP.state['고른 탭']||'—'],['정렬',VP.state.정렬?VP.state.정렬.키+' '+VP.state.정렬.방향:'—'],['고른 줄',VP.state['고른 줄'].join(', ')||'—'],['연 줄',VP.state['연 줄']||'—'],['열 수',spec.length],['줄 수',JSON.parse(VP.data).length]].forEach(function(x){ var r=el('div'); r.style.cssText='display:flex;gap:8px;font-size:12.5px'; r.appendChild(el('span','pv-note',x[0])); r.appendChild(el('b',null,String(x[1]))); stB.appendChild(r); });
+    lgB.textContent=''; if(!VP.log.length) lgB.appendChild(el('div','pv-note','눌러 보세요: 탭 · 도구 단추 · 열 머리 · 체크 · 줄')); VP.log.forEach(function(l){ var d=el('div',null,l); d.style.cssText='font:11.5px/1.5 ui-monospace,Menlo,monospace'; lgB.appendChild(d); }); };
   R.appendChild(el('strong',null,'보기 상태')); R.appendChild(stB); R.appendChild(el('strong',null,'신호 기록')); R.appendChild(lgB);
   R.appendChild(el('div','pv-note','왼쪽 입력(명세 · 자료)을 고치면 바로 표가 바뀝니다. 열을 더하거나 종류를 바꿔 보세요(예: "종류":"상태"로 바꾸면 칩이 됨). 옵션 색: 파랑 · 기본은 뜻-옵션 값, 그 밖의 색 이름은 색-이름-2/7/5 값으로 그립니다.'));
   grid.appendChild(L); grid.appendChild(C); grid.appendChild(R); w.appendChild(grid); setTimeout(drawOut,0); return w; }
