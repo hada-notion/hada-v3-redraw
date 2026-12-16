@@ -46,28 +46,36 @@ function layoutInPage(arg) {
   const HIDE = 'visibility:hidden;height:0;min-height:0;overflow:hidden;padding-top:0;padding-bottom:0;';
   const H = { '왼쪽': 'flex-start', '가운데': 'center', '오른쪽': 'flex-end', '양끝': 'space-between' }, VV = { '위': 'flex-start', '가운데': 'center', '아래': 'flex-end' };
   // 줄 값 찾기(안쪽 줄 → 바깥 줄)
-  const look = (ctx, k) => { for (let c = ctx; c; c = c.up) if (c.row && k in c.row) return c.row[k]; return undefined; };
+  const look = (ctx, k) => {
+    if (k === '칸 id') { let col = null, dat = null; for (let c = ctx; c; c = c.up) { if (c.row && c.row.키 !== undefined && !col) col = c.row; else if (c.row && col) { dat = c.row; break; } } return col && dat ? dat.id + '.' + col.키 : undefined; }   // 칸 id = 줄 id.열 키(엔진이 이어 줌)
+    for (let c = ctx; c; c = c.up) if (c.row && k in c.row) return c.row[k]; return undefined; };
   const rowsOf = (n, ctx) => { const r = n.반복; let rows = ctx.over && r.자리 in ctx.over ? ctx.over[r.자리] : (r.예시 != null ? r.예시 : look(ctx, r.자리)); rows = rows || [];
     if (r.최대) rows = rows.slice(0, r.최대);
     return rows.map(x => { if (x && typeof x === 'object' && !Array.isArray(x)) return x; const a = Array.isArray(x) ? x : [x]; const o = {}; (r.칸 || []).forEach((k, i) => o[k] = a[i]); return o; }); };
-  const shown = (n, ctx) => { const b = n.보임; if (!b) return true;
+  const shown1 = (b, n, ctx) => { if (!b) return true;
     if (b.조건 === '상태') return [].concat(b.값).some(x => (ctx.states || []).includes(x) || look(ctx, '상태') === x);
+    if (b.조건 === '올림') return !!(b.상태 && (ctx.states || []).includes(b.상태)); // 올렸을 때만 보임 — 그림은 올리지 않은 모양(고른 줄 상태면 늘 보임)
     if (b.조건 === '값 있음') { let v = look(ctx, b.값); if (v === undefined && ctx.over && b.값 in ctx.over) v = ctx.over[b.값]; if (v === undefined && n.자리 && n.자리[b.값]) v = n.자리[b.값].예시; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }
     return true; };
+  const shown = (n, ctx) => { const b = n.보임; if (!b) return true; return (Array.isArray(b) ? b : [b]).every(x => shown1(x, n, ctx)); };
   const sizeCss = (n, pdir) => { let s = '';
     if (n.크기 === '채움') s += 'flex:1 1 0;' + (pdir === '가로' ? 'min-width:0;' : 'min-height:0;') + (pdir === '세로' ? 'align-self:stretch;' : '');
     if (n.크기 === '내용만큼') s += 'flex:none;';
     if (n.폭) s += 'width:' + V(n.폭) + ';flex:none;';
     if (n.최소높이) s += 'min-height:' + V(n.최소높이) + ';';
+    if (n['칸 차지']) { const cs = n['칸 차지']; if (cs.폭) s += 'grid-column:span ' + Math.max(1, Math.min(4, Number(cs.폭) || 1)) + ';'; if (cs.높이) s += 'height:' + V(cs.높이) + ';'; }
     if (n.최대높이) s += 'max-height:' + V(n.최대높이) + ';overflow:auto;';
+    if (n.비율) s += 'aspect-ratio:' + ({ '16:9': '16 / 9', '3:4': '3 / 4' }[n.비율] || 'auto') + ';';   /* 엔진 비율 */
+    if (n.겹침 && n.겹침.자리) { const gd = n.겹침.거리 ? V(n.겹침.거리) : '0', gp = { '왼쪽 위': ['top', 'left'], '오른쪽 위': ['top', 'right'], '왼쪽 아래': ['bottom', 'left'], '오른쪽 아래': ['bottom', 'right'], '가운데': null }[n.겹침.자리]; s += 'position:absolute;z-index:2;' + (gp ? gp[0] + ':' + gd + ';' + gp[1] + ':' + gd + ';' : 'top:50%;left:50%;transform:translate(-50%,-50%);'); }   /* 엔진 겹침 */
     return s; };
   const boxCss = n => { // 묶음 배치
     let s;
-    if (n.방향 === '격자') s = 'display:grid;grid-template-columns:repeat(' + (n.열 || 2) + ',minmax(0,1fr));' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
+    if (n.방향 === '격자') s = 'display:grid;grid-template-columns:' + (n['최소 폭'] ? 'repeat(auto-fill,minmax(' + V(n['최소 폭']) + ',1fr))' : 'repeat(' + (n.열 || 2) + ',minmax(0,1fr))') + ';' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
     else { s = 'display:flex;flex-direction:' + (n.방향 === '가로' ? 'row' : 'column') + ';' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
       const h = H[n['가로 정렬']], v = VV[n['세로 정렬']];
       if (n.방향 === '가로') { if (h) s += 'justify-content:' + h + ';'; if (v) s += 'align-items:' + v + ';'; }
       else { if (h && h !== 'space-between') s += 'align-items:' + h + ';'; if (v) s += 'justify-content:' + v + ';'; } }
+    if ((n.안 || []).some(c => c && c.겹침)) s += 'position:relative;';
     return s; };
   const fill = (node, slots) => { // 받음 자리 채우기(복사본에)
     const rootExtra = {};
@@ -76,22 +84,29 @@ function layoutInPage(arg) {
       if (x.값 && x.값.받음) Object.entries(x.값.받음).forEach(([prop, sl]) => { if (sl in slots) x.값[prop] = slots[sl]; });
       (x.안 || []).forEach(c => w(c, false)); };
     w(node, true); return rootExtra; };
+  const fw = (n, ctx) => n.폭 === '@열' ? Object.assign({}, n, { 폭: look(ctx, '폭') || '열폭-기본' }) : n;   // 열 폭(@열) = 열 선언의 폭
   function part(n, ctx, pdir) {
-    let code = n.코드; if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
+    n = fw(n, ctx);
+    let code = n.코드; { const ck = look(ctx, '종류'); if (n.종류별 && ck in n.종류별) code = n.종류별[ck]; }   // 종류별 = 열 종류에 따라 칸 부품
+    if (n.고름코드 && (look(ctx, '상태') === '고름' || (n.고름조건 && ctx.sel && (ctx.sel[n.고름조건.상태] || []).map(String).includes(String(look(ctx, n.고름조건.칸)))))) code = n.고름코드;
     const rec0 = P[code]; if (!rec0) { warn.push('부품 없음 ' + code); return '<div style="border:1px dashed red">' + esc(code) + '</div>'; }
     const rec = JSON.parse(JSON.stringify(rec0));
     const slots = {};
-    Object.entries(n.자리 || {}).forEach(([k, s]) => { let v = s.출처 === '목록 항목' && s.칸 ? look(ctx, s.칸) : undefined; if (v === undefined) v = s.예시; if (v !== undefined) slots[k] = v; });
+    // 칸 값 = 줄 자료에서 이 열(키)의 값(열 반복 줄 = '키'가 든 줄, 줄 자료 = 그 바깥 줄). 여럿이면 자리 이름(또는 칸)으로 꺼냄
+    const cellOf = () => { let col = null, dat = null; for (let c = ctx; c; c = c.up) { if (c.row && c.row.키 !== undefined && !col) col = c.row; else if (c.row && col && !dat) { dat = c.row; break; } } if (!col || !dat) return undefined; const cv = dat[col.키]; const op = (col.옵션 || {})[cv]; return { cv, op }; };
+    Object.entries(n.자리 || {}).forEach(([k, s]) => { let v = s.출처 === '목록 항목' && s.칸 ? look(ctx, s.칸) : undefined;
+      if (v === undefined && s.출처 === '칸 값') { const q = cellOf(); if (q) { let cv = q.cv; if (cv && typeof cv === 'object' && !Array.isArray(cv)) cv = cv[s.칸 || k]; else if (Array.isArray(cv)) cv = cv[0]; if (s.변환 === '옵션 바탕') v = q.op && q.op.바탕; else if (s.변환 === '옵션 글자') v = q.op && q.op.글자; else if (s.변환 === '옵션 점') v = q.op && q.op.점; else if (s.칸 && s.칸 !== k && q.cv && typeof q.cv === 'object') v = q.cv[s.칸]; else v = cv == null ? undefined : String(cv); } } if (v === undefined) v = s.예시; if (v !== undefined) slots[k] = v; });
     fill(rec.노드, slots);
     let extra = '';
     if (rec.값 && rec.값.받음) { const o = {}; Object.entries(rec.값.받음).forEach(([prop, sl]) => { if (sl in slots) o[prop] = slots[sl]; }); if (Object.keys(o).length) extra = R.boxDecls(o); }
     extra += sizeCss(n, pdir);
+    if (slots['폭 비율'] != null && slots['폭 비율'] !== '') extra += 'width:' + Math.max(0, Math.min(100, Number(slots['폭 비율']) || 0)) + '%;flex:none;'; // 막대 비율(엔진과 같음)
     if (!shown(n, ctx)) extra += (pdir === '가로' || n.폭) && n.보임.조건 !== '값 있음' ? HIDE : 'display:none;';
     let h = R.nodeHtml(rec.노드, [], true, rec, R.familyClass(rec.code));
     h = h.replace(/^<div class="([^"]*)"/, '<div class="$1" data-부품="' + code + '"');
     if (extra) h = h.replace(/^(<div[^>]*? style=")([^"]*)"/, (a, b, c) => b + c + ';' + extra + '"'); // 부품 뿌리 꾸밈 뒤에 붙여 이기게
     if (n.안 && n.안.length) { // 그릇: 부품 자기 요소 뒤에 안쪽 배치
-      const inner = '<div data-그릇안 style="' + boxCss({ 방향: n.방향 || '세로', 간격: n.간격, '가로 정렬': n['가로 정렬'], '세로 정렬': n['세로 정렬'] }) + 'flex:1 1 auto;min-width:0;align-self:stretch;">' + kids(n.안, ctx, n.방향 || '세로') + '</div>';
+      const inner = '<div data-그릇안 style="' + boxCss({ 방향: n.방향 || '세로', 간격: n.간격, '가로 정렬': n['가로 정렬'], '세로 정렬': n['세로 정렬'], 안: n.안 }) + 'flex:1 1 auto;min-width:0;align-self:stretch;">' + kids(n.안, ctx, n.방향 || '세로') + '</div>';
       h = h.slice(0, h.lastIndexOf('</div>')) + inner + '</div>';
     }
     return h;
@@ -102,18 +117,19 @@ function layoutInPage(arg) {
     if (n.type === '부품') return part(n, ctx, pdir);
     if (n.type === '모듈') {
       const m = M[n.코드]; if (!m) { warn.push('모듈 없음 ' + n.코드); return ''; }
-      const c2 = Object.assign({}, ctx, { over: Object.assign({}, ctx.over || {}, n.예시 || {}), states: (ctx.states || []).concat(n.상태 || []) });
+      const c2 = Object.assign({}, ctx, { sel: Object.assign({}, ctx.sel || {}, n.선택 || {}), over: Object.assign({}, ctx.over || {}, n.예시 || {}), states: (ctx.states || []).concat(n.상태 || []) });
       let st = sizeCss(n, pdir) + 'display:flex;flex-direction:column;';
       if (!shown(n, ctx)) st += 'display:none;';
       return '<div data-모듈="' + n.코드 + '" style="' + st + '">' + draw(m.노드, c2, '세로').replace(/^<div /, '<div data-모듈뿌리 ') + '</div>';
     }
+    n = fw(n, ctx);
     // 묶음 (상태 '좁음'이면 노드의 "좁음" 모양으로 — 방향 · 간격 · 열)
     let st = boxCss((ctx.states || []).includes('좁음') && n.좁음 ? Object.assign({}, n, n.좁음) : n) + sizeCss(n, pdir);
     if (!shown(n, ctx)) st += (pdir === '가로' || n.폭) && n.보임.조건 !== '값 있음' ? HIDE : 'display:none;';
     let inner;
     if (n.반복) {
       const rows = rowsOf(n, ctx);
-      inner = rows.map(row => kids(n.안, { row, up: ctx, over: ctx.over, states: ctx.states }, n.방향 || '세로')).join('');
+      inner = rows.map(row => kids(n.안, { row, up: ctx, over: ctx.over, states: ctx.states, sel: ctx.sel }, n.방향 || '세로')).join('');
       if (!rows.length && n.상태모양 && n.상태모양['비어 있음']) inner = '';
     } else inner = kids(n.안, ctx, n.방향 || '세로');
     return '<div data-묶음' + (n.반복 ? '="반복:' + esc(n.반복.자리) + '"' : '') + ' style="' + st + '">' + inner + '</div>';
