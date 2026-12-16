@@ -755,6 +755,35 @@ function jsonEditor(obj,onChange){
   ta.oninput=function(){ try{ var v=JSON.parse(ta.value); msg.textContent=''; onChange(v); }catch(e){ msg.textContent='JSON 모양이 틀렸습니다: '+e.message; msg.style.color='#B4231F'; } };
   wrap.appendChild(ta); wrap.appendChild(msg); return wrap;
 }
+/* 입력 묶음을 JSON 대신 칸으로 고치는 편집기: 글 칸 · 목록(추가/삭제/위아래) · 묶음 */
+function blankOf(v){ if(typeof v==='string') return ''; if(typeof v==='number') return 0; if(Array.isArray(v)) return v.length?[blankOf(v[0])]:[]; if(v&&typeof v==='object'){ var o={}; Object.keys(v).forEach(function(k){ o[k]=blankOf(v[k]); }); return o; } return v; }
+function formEditor(root,onChange){
+  var data=JSON.parse(JSON.stringify(root)); var top=el('div'); top.style.cssText='display:flex;flex-direction:column;gap:8px';
+  function fire(){ onChange(data); }
+  function field(parent,key,label){
+    var v=parent[key], w=el('div'); w.style.cssText='display:flex;flex-direction:column;gap:3px';
+    if(typeof v==='string'||typeof v==='number'){
+      var lb=el('label','pv-note',label); var i=(typeof v==='string'&&(v.length>28||v.indexOf('\n')>=0))?document.createElement('textarea'):document.createElement('input'); if(i.tagName==='TEXTAREA') i.rows=2; if(typeof v==='number') i.type='number'; i.value=String(v); i.style.width='100%'; i.style.boxSizing='border-box'; i.style.minHeight='0';
+      i.oninput=function(){ parent[key]=(typeof v==='number')?Number(i.value)||0:i.value; fire(); };
+      w.appendChild(lb); w.appendChild(i); return w;
+    }
+    var fs=document.createElement('fieldset'); fs.style.cssText='border:1px solid var(--ui-line,#DAD8D0);border-radius:8px;padding:8px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0';
+    var lg=document.createElement('legend'); lg.textContent=label; lg.style.cssText='font-size:12px;padding:0 4px'; fs.appendChild(lg);
+    if(Array.isArray(v)){
+      var draw=function(){ [].slice.call(fs.children,1).forEach(function(c){ fs.removeChild(c); });
+        v.forEach(function(it,ix){ var card=el('div'); card.style.cssText='display:flex;gap:6px;align-items:flex-start;background:rgba(0,0,0,.03);border-radius:6px;padding:6px';
+          var body=el('div'); body.style.cssText='flex:1;min-width:0;display:flex;flex-direction:column;gap:6px'; body.appendChild(field(v,ix,(ix+1)+'번'));
+          var ctl=el('div'); ctl.style.cssText='display:flex;flex-direction:column;gap:2px';
+          [['↑',-1],['↓',1],['✕',0]].forEach(function(bt){ var b=el('button',null,bt[0]); b.type='button'; b.title=bt[1]===0?'지우기':(bt[1]<0?'위로':'아래로'); b.style.padding='0 6px'; b.onclick=function(){ if(bt[1]===0){ v.splice(ix,1); } else { var j=ix+bt[1]; if(j<0||j>=v.length) return; var t=v[ix]; v[ix]=v[j]; v[j]=t; } draw(); fire(); }; ctl.appendChild(b); });
+          card.appendChild(body); card.appendChild(ctl); fs.appendChild(card); });
+        var ad=el('button',null,'+ 추가'); ad.type='button'; ad.onclick=function(){ v.push(v.length?blankOf(v[v.length-1]):''); draw(); fire(); }; fs.appendChild(ad); };
+      draw();
+    } else { Object.keys(v).forEach(function(k){ fs.appendChild(field(v,k,k)); }); }
+    return fs;
+  }
+  if(data&&typeof data==='object'){ Object.keys(data).forEach(function(k){ top.appendChild(field(data,k,k)); }); }
+  return top;
+}
 function wrapModule(name,html){
   if(name==='입구소개판'||name==='관사진판') return '<div class="m-입구 m-단독">'+html+'</div>';
   return '<div class="m-입구 m-단독"><section class="m-입구판">'+html+'</section></div>';
@@ -811,7 +840,7 @@ function modulesView(){
     info.appendChild(el('div','pv-note','허락 폭(최소) '+(mn!=null?mn+'px  ('+mi['최소폭']+')':'정해지지 않음')+'. 구간 경계는 값 탭의 폭-폰-끝('+pa+'px) · 폭-태블릿-끝('+pb+'px)을 따릅니다.'));
   }
   /* 요소 살펴보기: 마우스를 올리면 그 부품이 차지하는 칸, 누르면 글·선·간격 정보를 보여 주고 값 이름으로 바로 고른다 */
-  var ovH=el('div'), ovS=el('div'), selKey=null, insp=el('div','panel');
+  var setLeftTab=null, ovH=el('div'), ovS=el('div'), selKey=null, insp=el('div','panel');
   [ovH,ovS].forEach(function(o){ o.style.position='absolute'; o.style.pointerEvents='none'; o.style.display='none'; o.style.boxSizing='border-box'; o.style.zIndex='5'; });
   ovH.style.border='1px dashed #2F54A8'; ovH.style.background='rgba(47,84,168,.10)'; ovS.style.border='2px solid #2F54A8'; ovS.style.background='rgba(47,84,168,.06)';
   var tagH=el('span'); tagH.style.cssText='position:absolute;left:-1px;top:-20px;background:#2F54A8;color:#fff;font:11px/18px sans-serif;padding:0 6px;border-radius:3px;white-space:nowrap'; ovH.appendChild(tagH);
@@ -844,13 +873,18 @@ function modulesView(){
     });
   }
   function reselect(){ var sc=stage.firstChild; if(!sc){ return; } if(!selKey){ ovS.style.display='none'; inspect(null); return; } var mv=sc.querySelector('.mv'); var e=null; var q='[data-모듈="'+selKey.mod+'"] .'+selKey.cls; e=mv.querySelector(q)||mv.querySelector('[data-모듈="'+selKey.mod+'"].'+selKey.cls)||mv.querySelector('.'+selKey.cls); if(!e){ ovS.style.display='none'; inspect(null); return; } place(ovS,e,sc); inspect(e,selKey.cls); }
+  var escH=function(e){ if(e.key!=='Escape') return; if(!document.body.contains(stage)){ document.removeEventListener('keydown',escH); return; } if(selKey){ selKey=null; ovS.style.display='none'; ovH.style.display='none'; inspect(null); if(setLeftTab) setLeftTab('입력 내용'); } };
+  document.addEventListener('keydown',escH);
   function wire(sc){ sc.style.position='relative'; sc.appendChild(ovH); sc.appendChild(ovS);
     sc.addEventListener('mousemove',function(ev){ var pt=partOf(ev.target); if(!pt){ ovH.style.display='none'; return; } var r=place(ovH,pt.el,sc); tagH.textContent=friendly(pt.cls)+' · '+Math.round(r.width)+' × '+Math.round(r.height); tagH.style.top=(r.top-sc.getBoundingClientRect().top<22?r.height+2:-20)+'px'; });
     sc.addEventListener('mouseleave',function(){ ovH.style.display='none'; });
-    sc.addEventListener('click',function(ev){ var pt=partOf(ev.target); if(!pt) return; selKey={mod:modOfEl(pt.el),cls:pt.cls}; reselect(); });
+    sc.addEventListener('click',function(ev){ var pt=partOf(ev.target); if(!pt) return; selKey={mod:modOfEl(pt.el),cls:pt.cls}; reselect(); if(setLeftTab) setLeftTab('선택한 부품'); });
   }
   var used=insp; inspect(null);
-  var left=el('div'); left.style.display='flex'; left.style.flexDirection='column'; left.style.gap='10px'; left.appendChild(insp); var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='입력 묶음(JSON) 고치기'; jd.appendChild(jsum); jd.appendChild(jsonEditor(EX[modName],draw)); left.appendChild(jd);
+  var left=el('div'); left.style.display='flex'; left.style.flexDirection='column'; left.style.gap='10px'; var formWrap=el('div'); formWrap.style.cssText='display:flex;flex-direction:column;gap:10px'; var tabs=el('div','subnav'); var tbs={}; setLeftTab=function(n){ Object.keys(tbs).forEach(function(k){ tbs[k].setAttribute('aria-selected',String(k===n)); }); insp.hidden=(n!=='선택한 부품'); formWrap.hidden=(n!=='입력 내용'); }; ['입력 내용','선택한 부품'].forEach(function(n){ var b=el('button',null,n); b.type='button'; b.onclick=function(){ setLeftTab(n); }; tbs[n]=b; tabs.appendChild(b); }); left.appendChild(tabs); left.appendChild(insp); left.appendChild(formWrap); var formHost=el('div'); var jed=null;
+  var buildForm=function(v){ formHost.textContent=''; formHost.appendChild(formEditor(v,function(d){ draw(d); if(jed){ var ta=jed.querySelector('textarea'); if(ta) ta.value=JSON.stringify(d,null,2); } })); };
+  formWrap.appendChild(formHost); buildForm(EX[modName]);
+  var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='JSON으로 고치기(고급)'; jd.appendChild(jsum); jed=jsonEditor(EX[modName],function(v){ draw(v); buildForm(v); }); jd.appendChild(jed); formWrap.appendChild(jd); setLeftTab('입력 내용');
   var right=el('div'); right.style.display='flex'; right.style.flexDirection='column'; right.style.gap='12px'; right.style.minWidth='0'; right.appendChild(ctl); right.appendChild(stage); right.appendChild(info);
   row.appendChild(left); row.appendChild(right); box.appendChild(row); setW(mw);
   return box;
