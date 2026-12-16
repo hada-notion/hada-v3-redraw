@@ -90,6 +90,7 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .hue-row .tile{padding:6px;gap:4px}
 .hue-row .tile .sw{height:40px}
 .hue-row .tile .val{display:none}
+.hue-row .tile .val.pct{display:block;font-size:11px}
 .hue-row .tile .tname{font-size:11px}
 .hue-head{display:grid;grid-template-columns:56px repeat(9,minmax(86px,1fr));gap:8px;min-width:880px;font-size:11.5px;color:var(--ui-sub);text-align:center}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:14px;background:var(--ui-code)}
@@ -290,7 +291,7 @@ function previewFor(g,k,v){
   var w=el('div','pvw');
   var name=k;
   if(g==='색'){ var sw=el('span','sw'); var i=el('i'); i.style.background=v; sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
-  else if(g==='투명'){ var swt=el('span','sw'); var it=el('i'); it.style.background=withAlpha(colorOf('회색-9'),v); swt.appendChild(it); w.appendChild(swt); w.appendChild(el('span','val',Math.round(v*100)+'%')); }
+  else if(g==='투명'){ var swt=el('span','sw'); var it=el('i'); it.style.background=withAlpha(colorOf('회색-9'),v); swt.appendChild(it); w.appendChild(swt); w.appendChild(el('span','val pct',Math.round(v*100)+'%')); }
   else if(g==='뜻'){ var sw2=el('span','sw'); var i2=el('i'); i2.style.background=colorOf(v); sw2.appendChild(i2); w.appendChild(sw2); w.appendChild(el('span','val','→ '+nameOf('색',v)+' · '+colorOf(v))); }
   else if(g==='간격'){ var b=el('span','bar'); b.style.width=Math.min(v,200)+'px'; w.appendChild(b); w.appendChild(el('span','val',v+'px')); }
   else if(g==='모서리'){ var bx=el('span','box'); bx.style.borderRadius=Math.min(v,999)+'px'; w.appendChild(bx); w.appendChild(el('span','val',v+'px')); }
@@ -390,6 +391,16 @@ function usageBox(g,k){
   }
   return box;
 }
+function alphaGrid(keys){
+  var box=el('div','panel hues');
+  var head=el('div','hue-head'); head.appendChild(el('span')); for(var s=1;s<=9;s++) head.appendChild(el('span',null,String(s))); box.appendChild(head);
+  var row=el('div','hue-row'); row.appendChild(el('span','hn','투명'));
+  for(var s2=1;s2<=9;s2++){ var k='투명-'+s2+'0'; if(keys.indexOf(k)>=0) row.appendChild(tileFor('투명',k)); else { var e=el('span'); e.style.border='1px dashed var(--ui-line)'; e.style.borderRadius='10px'; row.appendChild(e); } }
+  box.appendChild(row);
+  var rest=keys.filter(function(k){ return !/^투명-[1-9]0$/.test(k); });
+  if(rest.length){ var g2=el('div'); g2.style.display='grid'; g2.style.gridTemplateColumns='repeat(auto-fill,minmax(150px,1fr))'; g2.style.gap='10px'; rest.forEach(function(k){ g2.appendChild(tileFor('투명',k)); }); box.appendChild(g2); }
+  return box;
+}
 var openSel=null;
 function tileFor(g,k){
   var b=el('button','tile'+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
@@ -427,6 +438,7 @@ function renderBody(keepFocus){
     Object.keys(over[g]||{}).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
     else if(g==='색'){ rows=colorGrid(keys); }
+    else if(g==='투명'){ rows=alphaGrid(keys); }
     else keys.forEach(function(k){ rows.appendChild(tileFor(g,k)); });
     sec.appendChild(rows); if(g==='글자꼴'||g==='색') sec.appendChild(addForm(g)); body.appendChild(sec);
   });
