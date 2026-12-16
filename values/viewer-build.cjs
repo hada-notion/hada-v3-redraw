@@ -11,6 +11,9 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
 // 사용처: 부품·모듈·보기·메뉴·틀 폴더에서 값 이름표(⟦값:이름⟧)를 쓴 자리를 모은다 → 이름 → [{file, line}]
 const root = path.join(dir, '..');
 const usage = {};
+// 값 이름 전부(색은 '색-' 붙은 변수 이름과 맨 이름 둘 다)
+const NAMES = new Set();
+for (const f of Object.keys(data)) for (const g of Object.keys(data[f])) { const o = data[f][g]; if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k[0] !== '_') { NAMES.add(k); if (g === '색') NAMES.add('색-' + k); if (g === '뜻') NAMES.add('뜻-' + k); } }
 function scan(d) {
   if (!fs.existsSync(d)) return;
   for (const n of fs.readdirSync(d, { withFileTypes: true })) {
@@ -19,7 +22,12 @@ function scan(d) {
     if (!/\.(html|js|cjs|css|json|txt|md)$/.test(n.name)) continue;
     const rel = path.relative(root, f).split(path.sep).join('/');
     fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-      for (const m of line.matchAll(/⟦값:([^|⟧\/]+)(?:\/(\d+))?/g)) { for (const nm of [m[1], m[2] ? '투명-' + m[2] : null]) if (nm) (usage[nm] = usage[nm] || []).push({ file: rel, line: i + 1 }); }
+      const hit = new Set();
+      for (const m of line.matchAll(/⟦값:([^|⟧\/]+)(?:\/(\d+))?/g)) { hit.add(m[1]); if (m[2]) hit.add('투명-' + m[2]); }
+      // 부품 CSS · 선언 JSON은 이름표 대신 var(--이름) · "이름"으로 쓴다(대표 261216: 사용처에 부품 · 모듈도 나오게)
+      for (const m of line.matchAll(/var\(--([^),\s]+)/g)) if (NAMES.has(m[1])) hit.add(m[1]);
+      if (rel.endsWith('.json')) for (const m of line.matchAll(/"([^"]+)"/g)) if (NAMES.has(m[1])) hit.add(m[1]);
+      for (const nm of hit) (usage[nm] = usage[nm] || []).push({ file: rel, line: i + 1 });
     });
   }
 }
