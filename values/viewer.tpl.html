@@ -1603,7 +1603,7 @@ function moduleEditor(){
   var cv=el('div','me-cv'); C.appendChild(cv);
   var m=cur();
   if(m){ var W=WD[ME.w];
-    var css='<style>[data-mp]{cursor:pointer}[data-mp].mp-pick{outline:var(--선-초점);outline-offset:calc(-1 * var(--간격-붙임))}[data-mp].mp-hov{outline:var(--선-점선)}[data-mp][data-empty]{min-height:var(--높이-칩);min-width:var(--열폭-체크);outline:var(--선-점선)}[data-spec]{background-image:repeating-linear-gradient(135deg,rgba(38,103,253,.14) 0 4px,transparent 4px 8px)!important}</style>';
+    var css='<style>[data-mp]{cursor:pointer}[data-mp].mp-hov{outline:1px dashed var(--ui-accent,#2F54A8);outline-offset:-1px;background-color:rgba(47,84,168,.10)}[data-mp].mp-pick,[data-mp].mp-pick.mp-hov{outline:2px solid var(--ui-accent,#2F54A8);outline-offset:-2px;background-color:rgba(47,84,168,.06)}[data-mp][data-empty]{min-height:var(--높이-칩);min-width:var(--열폭-체크);outline:var(--선-점선)}[data-spec]{background-image:repeating-linear-gradient(135deg,rgba(38,103,253,.14) 0 4px,transparent 4px 8px)!important}</style>';
     var wrap=el('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:6px';
     wrap.appendChild(el('div','pv-note','칸 폭 '+ME.w+' · '+W+'px — 모듈은 이 칸을 채웁니다 · 빗금 = 받는 자리(명세)'));
     var bx=mvBox(css+declHtml(ME.code,{},[],{edit:true,state:parseVs(ME.vs)}),W,0); var mv=bx.querySelector('.mv'); mv.style.height='auto'; mv.style.minHeight='60px'; mv.style.background='var(--색-흰)'; mv.style.outline='1px dashed var(--ui-sub)'; mv.style.zoom=String(ME.zoom); mv.style.overflow='visible';
