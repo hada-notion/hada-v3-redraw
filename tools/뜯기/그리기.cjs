@@ -77,7 +77,8 @@ function layoutInPage(arg) {
       (x.안 || []).forEach(c => w(c, false)); };
     w(node, true); return rootExtra; };
   function part(n, ctx, pdir) {
-    let code = n.코드; if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
+    let code = n.코드; if (n.종류별) { const kd = look(ctx, '종류'); if (kd && n.종류별[kd]) code = n.종류별[kd]; }   /* 엔진 part()와 같게: 줄 값 '종류'로 부품 바꿈 */
+    if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
     const rec0 = P[code]; if (!rec0) { warn.push('부품 없음 ' + code); return '<div style="border:1px dashed red">' + esc(code) + '</div>'; }
     const rec = JSON.parse(JSON.stringify(rec0));
     const slots = {};
