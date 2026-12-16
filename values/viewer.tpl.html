@@ -46,6 +46,8 @@ button.primary{background:var(--ui-accent);color:#fff;border-color:var(--ui-acce
 .pv-btn:hover{background:var(--강조-누름)}
 .pv-btn.soft{background:var(--강조-연한바탕);color:var(--강조)}
 .pv-chip{background:var(--강조-연한바탕);color:var(--강조);border-radius:var(--모서리-둥근);padding:2px var(--간격-기본);font-size:var(--꼬리표-크기);font-weight:var(--꼬리표-굵기)}
+.pv-st{display:inline-flex;align-items:center;gap:5px;border-radius:var(--모서리-둥근);padding:2px 8px 2px 7px;font-size:var(--꼬리표-크기);font-weight:var(--꼬리표-굵기)}
+.pv-st i{width:6px;height:6px;border-radius:50%;display:inline-block}
 .pv-hr{border:0;border-top:var(--선-구분);margin:0}
 /* 탭 */
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--ui-line)}
@@ -131,6 +133,7 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .tile.changed .tdot{display:block}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--ui-panel);border-left:1px solid var(--ui-line);box-shadow:-8px 0 28px rgba(0,0,0,.18);z-index:50;overflow:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 32px 16px;display:flex;flex-direction:column;gap:12px}
 .drawer[hidden]{display:none}
+@media (min-width:900px){body.dopen{padding-right:calc(440px + 24px)}}
 .drawer .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .drawer .row{grid-template-columns:minmax(0,1fr);border:0;padding:0;gap:14px}
 .drawer .row.changed{box-shadow:none;background:none}
@@ -165,6 +168,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
           <hr class="pv-hr">
           <div class="pv-row"><span class="pv-chip">부분 납부</span><span class="pv-chip">150,000원</span></div>
           <div class="pv-row"><button class="pv-btn" type="button">수납 처리</button><button class="pv-btn soft" type="button">영수증</button></div>
+          <div class="pv-row" id="pvStatus" aria-label="상태 배지 미리보기"></div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
@@ -278,6 +282,7 @@ function applyPreview(){
     var o=fontObj(p[1]); set(p[0]+'-크기',(o['크기']||14)+'px'); set(p[0]+'-굵기',o['굵기']||400); set(p[0]+'-줄',o['줄높이']||1.5);
   });
   set('v-bg', '#F5F5F3');
+  var st=document.getElementById('pvStatus'); if(st){ st.textContent=''; ['새로움','정상','완료','경고','끝','비활성'].forEach(function(n){ var b=eff('뜻','상태-'+n); if(!b||typeof b!=='object') return; var s=document.createElement('span'); s.className='pv-st'; s.style.background=colorOf(b['바탕']); s.style.color=colorOf(b['글자']); var d=document.createElement('i'); d.style.background=colorOf(b['점']); s.appendChild(d); s.appendChild(document.createTextNode(n)); st.appendChild(s); }); }
   var n=0; for(var g in over) n+=Object.keys(over[g]).length; for(var gr in ren) n+=Object.keys(ren[gr]).length;
   document.getElementById('pvInfo').textContent = n? ('바꾼 값 '+n+'개 적용 중'):'바꾼 값 없음(기본 값)';
 }
@@ -297,11 +302,13 @@ function renderTabs(){
     box.appendChild(b);
   });
 }
+/* 뜻이 이 색을 가리키는 자리: 색 하나(글 색 · 강조 등)는 [null], 묶음(상태-*)은 ['바탕','글자','점'] 중 해당 칸 */
+function meaningRefs(n,k){ var v=eff('뜻',n); if(typeof v==='string') return v===k?[null]:[]; var r=[]; if(v&&typeof v==='object') ['바탕','글자','점'].forEach(function(f){ if(v[f]===k) r.push(f); }); return r; }
 function usedBy(g,k){
   /* 이 값을 부르는 다른 값(뜻 · 선)을 찾아 보여 준다 */
   var out=[];
   if(g==='색'){
-    var m=Object.assign({},DATA['뜻']['뜻'],over['뜻']||{}); Object.keys(m).forEach(function(n){ if(n[0]!=='_' && eff('뜻',n)===k) out.push(n); });
+    var m=Object.assign({},DATA['뜻']['뜻'],over['뜻']||{}); Object.keys(m).forEach(function(n){ if(n[0]!=='_' && meaningRefs(n,k).length) out.push(n); });
     ['선'].forEach(function(gg){ var o=DATA['선']['선']; Object.keys(o).forEach(function(n){ if(n[0]!=='_' && typeof o[n]==='object' && eff('선',n) && eff('선',n)['색']===k) out.push(n); }); });
   }
   if(g==='글자꼴' && isFontCell(k)){
@@ -414,21 +421,24 @@ function colorGrid(keys){
 /* 뜻: 이 색에 붙은 뜻을 보여 주고 고친다(이름 · 가리키는 색 · 새 뜻 붙이기). 뜻은 이름이 곧 의미다 */
 function meaningRows(box,k){
   var all=Object.assign({},DATA['뜻']['뜻'],over['뜻']||{});
-  var names=Object.keys(all).filter(function(n){ return n[0]!=='_' && eff('뜻',n)===k; });
-  box.appendChild(el('div','pv-note','뜻 '+names.length+'개 — 이 색을 부르는 이름(의미)'));
-  names.forEach(function(n){
-    var r=el('div','ed'); r.style.gap='6px';
-    var ni=el('input','w'); ni.type='text'; ni.value=nameOf('뜻',n); ni.style.width='150px'; ni.style.flex='1 1 140px'; ni.setAttribute('aria-label','뜻 이름 '+n);
+  var items=[]; Object.keys(all).forEach(function(n){ if(n[0]==='_') return; meaningRefs(n,k).forEach(function(f){ items.push({n:n,f:f}); }); });
+  box.appendChild(el('div','pv-note','뜻 '+items.length+'개 — 이 색을 부르는 이름(의미). 상태-*는 바탕 · 글자 · 점 묶음이라 한 자리씩 보입니다.'));
+  items.forEach(function(it){
+    var n=it.n, f=it.f, r=el('div','ed'); r.style.gap='6px';
+    var ni=el('input','w'); ni.type='text'; ni.value=nameOf('뜻',n); ni.style.width='150px'; ni.style.flex='1 1 140px'; ni.setAttribute('aria-label','뜻 이름 '+n+(f?' '+f:''));
     ni.onchange=function(){ var er=renameVal('뜻',n,ni.value,false); if(er){ toast(er); ni.value=nameOf('뜻',n); return; } toast('이름을 바꿨습니다: '+nameOf('뜻',n)); render(); };
-    var s=el('select'); s.setAttribute('aria-label',n+' 가리키는 색'); colorNames().forEach(function(c){ var o=el('option',null,nameOf('색',c)); o.value=c; if(c===k) o.selected=true; s.appendChild(o); });
-    s.onchange=function(){ setVal('뜻',n,s.value); render(); };
-    r.appendChild(ni); r.appendChild(s);
+    r.appendChild(ni);
+    if(f){ var fl=el('span','val',f); fl.style.minWidth='28px'; r.appendChild(fl); }
+    var s=el('select'); s.setAttribute('aria-label',n+(f?' '+f:'')+' 가리키는 색'); colorNames().forEach(function(c){ var o=el('option',null,nameOf('색',c)); o.value=c; if(c===k) o.selected=true; s.appendChild(o); });
+    s.onchange=function(){ var cur=eff('뜻',n); if(f){ var o2=Object.assign({},cur); o2[f]=s.value; setVal('뜻',n,o2); } else setVal('뜻',n,s.value); render(); };
+    r.appendChild(s);
+    if(f){ var cur0=eff('뜻',n); var chip=el('span','pv-st',''); chip.style.background=colorOf(cur0['바탕']); chip.style.color=colorOf(cur0['글자']); var dd=el('i'); dd.style.background=colorOf(cur0['점']); chip.appendChild(dd); chip.appendChild(document.createTextNode(nameOf('뜻',n).replace(/^상태-/,''))); r.appendChild(chip); }
     if(baseOf('뜻',n)===undefined){ var x=el('button',null,'지우기'); x.type='button'; x.onclick=function(){ if(over['뜻']){ delete over['뜻'][n]; if(!Object.keys(over['뜻']).length) delete over['뜻']; } if(ren['뜻']){ delete ren['뜻'][n]; if(!Object.keys(ren['뜻']).length) delete ren['뜻']; } save(); applyPreview(); render(); }; r.appendChild(x); }
     box.appendChild(r);
   });
-  var ar=el('div','ed'); ar.style.gap='6px'; var ai=el('input','w'); ai.type='text'; ai.placeholder='새 뜻 이름(예: 상태-성공-글자)'; ai.style.width='210px'; ai.setAttribute('aria-label','새 뜻 이름');
+  var ar=el('div','ed'); ar.style.gap='6px'; var ai=el('input','w'); ai.type='text'; ai.placeholder='새 뜻 이름(예: 글-정보)'; ai.style.width='210px'; ai.setAttribute('aria-label','새 뜻 이름');
   var ab=el('button',null,'뜻 붙이기'); ab.type='button'; var am=el('span','pv-note','');
-  ab.onclick=function(){ var nm=ai.value.trim(); var er=!nm?'이름을 적어 주세요.':(!/^[가-힣A-Za-z0-9.\-]+$/.test(nm)?'이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.':(allNames()[nm]?'같은 이름이 이미 있습니다: '+nm:'')); if(er){ am.textContent=er; am.style.color='#B4231F'; return; } setVal('뜻',nm,k); toast('뜻을 붙였습니다: '+nm); render(); };
+  ab.onclick=function(){ var nm=ai.value.trim(); var er=!nm?'이름을 적어 주세요.':(!/^[가-힣A-Za-z0-9.\\-]+$/.test(nm)?'이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.':(allNames()[nm]?'같은 이름이 이미 있습니다: '+nm:'')); if(er){ am.textContent=er; am.style.color='#B4231F'; return; } setVal('뜻',nm,k); toast('뜻을 붙였습니다: '+nm); render(); };
   ar.appendChild(ai); ar.appendChild(ab); box.appendChild(ar); box.appendChild(am);
 }
 function usageBox(g,k){
@@ -497,8 +507,8 @@ function tileRefresh(g,k){
 function markSel(){ [].forEach.call(document.querySelectorAll('.tile'),function(t){ var s=openSel&&t.getAttribute('data-tile')===(openSel.g+'|'+openSel.k); t.setAttribute('aria-pressed',String(!!s)); }); }
 function renderDrawer(){
   var d=document.getElementById('drawer'); d.textContent='';
-  if(!openSel || (baseOf(openSel.g,openSel.k)===undefined && !(over[openSel.g] && openSel.k in over[openSel.g]))){ d.hidden=true; return; }
-  d.hidden=false;
+  if(!openSel || (baseOf(openSel.g,openSel.k)===undefined && !(over[openSel.g] && openSel.k in over[openSel.g]))){ d.hidden=true; document.body.classList.remove('dopen'); return; }
+  d.hidden=false; document.body.classList.add('dopen');
   var h=el('div','dh'); h.appendChild(el('strong',null,openSel.g+' · 고치기')); var x=el('button',null,'닫기'); x.type='button'; x.onclick=function(){ openSel=null; renderDrawer(); markSel(); }; h.appendChild(x); d.appendChild(h);
   d.appendChild(renderRow(openSel.g,openSel.k));
   d.appendChild(usageBox(openSel.g,openSel.k));
