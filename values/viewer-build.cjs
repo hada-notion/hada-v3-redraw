@@ -55,6 +55,8 @@ const mods = {
 };
 const modsJson = JSON.stringify(mods).replace(/</g, '\\u003c');
 const tpl = fs.readFileSync(path.join(dir, 'viewer.tpl.html'), 'utf8');
-fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson).replace('/*MODS*/', () => modsJson));
+let sha = ''; try { sha = require('child_process').execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch (e) {}
+const buildTag = sha + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
+fs.writeFileSync(out, tpl.replace('/*BUILD*/', () => buildTag).replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson).replace('/*MODS*/', () => modsJson));
 console.log('사용처 찾은 이름', Object.keys(usage).length + '개');
 console.log('만듦:', out, Math.round(fs.statSync(out).size / 1024) + 'KB');
