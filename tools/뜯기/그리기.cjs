@@ -52,6 +52,7 @@ function layoutInPage(arg) {
     return rows.map(x => { if (x && typeof x === 'object' && !Array.isArray(x)) return x; const a = Array.isArray(x) ? x : [x]; const o = {}; (r.칸 || []).forEach((k, i) => o[k] = a[i]); return o; }); };
   const shown = (n, ctx) => { const b = n.보임; if (!b) return true;
     if (b.조건 === '상태') return [].concat(b.값).some(x => (ctx.states || []).includes(x) || look(ctx, '상태') === x);
+    if (b.조건 === '올림') return !!(b.상태 && (ctx.states || []).includes(b.상태)); // 올렸을 때만 보임 — 그림은 올리지 않은 모양(고른 줄 상태면 늘 보임)
     if (b.조건 === '값 있음') { let v = look(ctx, b.값); if (v === undefined && ctx.over && b.값 in ctx.over) v = ctx.over[b.값]; if (v === undefined && n.자리 && n.자리[b.값]) v = n.자리[b.값].예시; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }
     return true; };
   const sizeCss = (n, pdir) => { let s = '';
@@ -77,7 +78,7 @@ function layoutInPage(arg) {
       (x.안 || []).forEach(c => w(c, false)); };
     w(node, true); return rootExtra; };
   function part(n, ctx, pdir) {
-    let code = n.코드; if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
+    let code = n.코드; if (n.종류별) { const kd = look(ctx, '종류'); if (kd && n.종류별[kd]) code = n.종류별[kd]; } if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
     const rec0 = P[code]; if (!rec0) { warn.push('부품 없음 ' + code); return '<div style="border:1px dashed red">' + esc(code) + '</div>'; }
     const rec = JSON.parse(JSON.stringify(rec0));
     const slots = {};
