@@ -57,9 +57,11 @@ button.primary{background:var(--ui-accent);color:#fff;border-color:var(--ui-acce
 .tbname{font-size:14px;letter-spacing:-.01em;white-space:nowrap}
 .tbcur{display:none;color:var(--ui-sub);font-size:13px}
 .tbfold{margin-left:auto;padding:5px 10px;font-size:12.5px;white-space:nowrap}
-.topbar.fold .tbin{min-height:30px}
-.topbar.fold .layers{display:none}
-.topbar.fold .tbcur{display:inline}
+.topbar.fold{height:0;padding:0;border-bottom:0;background:transparent;margin-bottom:24px}
+.topbar.fold .tbin{min-height:0;height:0}
+.topbar.fold .tbin>*:not(.tbfold){display:none}
+.topbar.fold .tbfold{position:fixed;top:0;left:50%;transform:translateX(-50%);width:34px;height:16px;padding:0;margin:0;border:1px solid var(--ui-line);border-top:0;border-radius:0 0 8px 8px;background:var(--ui-panel);display:flex;align-items:center;justify-content:center;z-index:70;color:var(--ui-sub)}
+.topbar.fold .tbfold:hover{color:var(--ui-fg)}
 .layers{display:flex;gap:4px;flex-wrap:wrap;padding:0;background:none;border:0;align-self:center}
 .layers button{border:0;background:none;padding:7px 16px;border-radius:8px;color:var(--ui-sub);font-weight:600}
 .layers button[aria-current="page"]{background:var(--ui-accent);color:#fff}
@@ -159,7 +161,7 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .tile.changed .tdot{display:block}
 .drawer{position:fixed;top:var(--hh,0px);right:0;bottom:0;width:min(440px,100%);background:var(--ui-panel);border-left:1px solid var(--ui-line);box-shadow:-8px 0 28px rgba(0,0,0,.18);z-index:50;overflow:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 32px 16px;display:flex;flex-direction:column;gap:12px}
 .drawer[hidden]{display:none}
-@media (min-width:900px){body.dopen{padding-right:calc(440px + 24px)}}
+@media (min-width:900px){body.dopen{padding-right:calc(440px + 24px)}body.dopen .topbar{margin-right:calc(-1 * (max(16px,env(safe-area-inset-right,0px)) + 464px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 .drawer .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .drawer .row{grid-template-columns:minmax(0,1fr);border:0;padding:0;gap:14px}
 .drawer .row.changed{box-shadow:none;background:none}
@@ -685,7 +687,7 @@ function frameSection(){
   return w;
 }
 var tbfold=document.getElementById('tbfold'), tbar=document.getElementById('topbar');
-function applyFold(f){ tbar.classList.toggle('fold',f); tbfold.setAttribute('aria-expanded',String(!f)); tbfold.textContent=f?'펼치기 ▾':'접기 ▴'; document.getElementById('tbcur').textContent=curLayer; setHead(); }
+function applyFold(f){ tbar.classList.toggle('fold',f); tbfold.setAttribute('aria-expanded',String(!f)); if(f){ tbfold.innerHTML='<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; tbfold.setAttribute('aria-label','머리 펼치기'); tbfold.title='머리 펼치기'; } else { tbfold.textContent='접기 ▴'; tbfold.setAttribute('aria-label','머리 접기'); tbfold.title='머리 접기'; } document.getElementById('tbcur').textContent=curLayer; setHead(); }
 var folded=false; try{ folded=localStorage.getItem('hada-head-fold')==='1'; }catch(e){}
 tbfold.onclick=function(){ folded=!folded; try{ localStorage.setItem('hada-head-fold',folded?'1':'0'); }catch(e){} applyFold(folded); };
 window.addEventListener('resize',setHead);
