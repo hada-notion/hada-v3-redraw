@@ -1568,9 +1568,10 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     if(n.폭==='@열') n=Object.assign({},n,{폭:look(ctx,'폭')||'열폭-기본'});
     var st2=boxCss(n)+sizeCss(n,pdir); if(!shown(n,ctx)) st2+=((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)?HIDE:'display:none;'; /* 값이 없어 빠진 묶음은 자리도 비움(대표 261216 리스트 뒷 칸) — 상태로 숨긴 것만 자리 지킴 */
     var inner; if(n.반복){ var rows=rowsOf(n,ctx); inner=rows.map(function(row){ return kids(n.안,{row:row,up:ctx,over:ctx.over,states:ctx.states},n.방향||'세로',path); }).join(''); if(!rows.length&&n.상태모양&&n.상태모양['비어 있음']) inner='<div style="padding:var(--간격-묶음) var(--간격-칸여백);font:var(--글자꼴-본문);color:var(--뜻-글-힌트);border-bottom:var(--선-구분)">'+esc(n.상태모양['비어 있음'])+'</div>'; } else inner=kids(n.안,ctx,n.방향||'세로',path);
-    return '<div class="h-row'+(hoverOnly(n)?' h-only':'')+'"'+NP(path)+(ED&&!(n.안&&n.안.length)?' data-empty':'')+' style="'+st2+'">'+inner+'</div>'; };
+    if(n.포개기) st2+='--포개기:'+V(n.포개기)+';'; /* 포개기: 아이들을 값만큼 겹쳐 늘어놓음(작업 중 아바타) */
+    return '<div class="h-row'+(hoverOnly(n)?' h-only':'')+'"'+NP(path)+(n.포개기?' data-포개기':'')+(ED&&!(n.안&&n.안.length)?' data-empty':'')+' style="'+st2+'">'+inner+'</div>'; };
   var m0=M[code]; if(!m0) return '';
-  return '<style>.h-only{visibility:hidden}.h-row:hover>.h-only,.h-row:hover>div>.h-only,.h-row:hover>div>div>.h-only,.h-only:focus-within{visibility:visible}</style><div data-모듈="'+esc(code)+'" style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0">'+draw(Object.assign({},m0.노드,{크기:undefined}),{over:over||{},states:states||[]},'세로',ED?'':null).replace(/^(<div[^>]*? style=")/,'$1flex:1 1 auto;')+'</div>'; }
+  return '<style>[data-포개기]>*+*{margin-left:calc(var(--포개기) * -1)}[data-포개기]>*{outline:var(--선-굵게);outline-color:var(--색-회색-1);border-radius:var(--모서리-둥근)}.h-only{visibility:hidden}.h-row:hover>.h-only,.h-row:hover>div>.h-only,.h-row:hover>div>div>.h-only,.h-only:focus-within{visibility:visible}</style><div data-모듈="'+esc(code)+'" style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0">'+draw(Object.assign({},m0.노드,{크기:undefined}),{over:over||{},states:states||[]},'세로',ED?'':null).replace(/^(<div[^>]*? style=")/,'$1flex:1 1 auto;')+'</div>'; }
 /* ===== 모듈 편집기 (대표 261216) — 부품을 배치해 모듈을 짓는다. 모듈은 꾸밈 없이 배치 · 간격 · 반복 · 자리(고정/명세) · 동작만 정한다.
    저장: 파일 모듈(modules/틀-모듈.json)은 바탕, 고친 것 · 새 모듈은 이 브라우저(hada-user-modules-v2). 틀 편집기의 "넣을 것"에도 바로 나온다 */
 var UMKEY='hada-user-modules-v2';
