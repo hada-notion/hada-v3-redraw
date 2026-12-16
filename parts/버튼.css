@@ -1,0 +1,7 @@
+/* 버튼 부품(자주 쓰는 단추): 기본(강조색) · 테두리 · 위험 · 꺼짐. 높이는 간격 값 두 개의 합 */
+.p-버튼{display:inline-flex;align-items:center;justify-content:center;gap:var(--간격-기본);height:calc(var(--간격-틀) + var(--간격-칸여백));padding:0 var(--간격-묶음);border:0;border-radius:var(--모서리-기본);background:var(--뜻-강조);color:var(--뜻-강조-위글자);font:var(--글자꼴-본문-강조);cursor:pointer;transition:background var(--시간-빠름)}
+.p-버튼.테두리{border:var(--선-테두리);background:var(--색-회색-1);color:var(--뜻-글-제목)}
+.p-버튼.테두리:hover{background:var(--색-회색-2)}
+.p-버튼.위험{background:var(--뜻-상태-끝-점);color:var(--색-회색-1)}
+.p-버튼.꺼짐{background:var(--뜻-상태-비활성-바탕);color:var(--뜻-상태-비활성-글자);cursor:not-allowed}
+.p-버튼 svg{width:var(--간격-묶음);height:var(--간격-묶음)}

@@ -688,7 +688,7 @@ window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice
 /* 맨 위 층 이동: 값 · 모듈 · 보기 · 메뉴 · 틀 (값 말고는 아직 비어 있어서 자리와 설명만 둔다) */
 var LAYERS=[
  {id:'값',st:'완료',body:null},
- {id:'부품',st:'8묶음',mods:true,what:'가장 작은 조각 — 글, 아이콘 칸, 단추, 칸 카드, 목록 항목, 통계 상자, 점, 아바타. 값 이름만 써서 모양을 정하고, 글은 모듈이 넣습니다.',uses:'값(이름만)',dir:'parts/',next:'부품을 고치면 모든 모듈이 같이 바뀝니다.'},
+ {id:'부품',st:'13묶음',mods:true,what:'가장 작은 조각 — 글, 아이콘 칸, 단추, 칸 카드, 목록 항목, 통계 상자, 점, 아바타. 값 이름만 써서 모양을 정하고, 글은 모듈이 넣습니다.',uses:'값(이름만)',dir:'parts/',next:'부품을 고치면 모든 모듈이 같이 바뀝니다.'},
  {id:'모듈',st:'입구 2개',mods:true,what:'도구와 창 같은 동작 한 덩어리 — 빠른 거름, 추가 자리, 보조창 열기, 머리 줄, 단 3택 등.',uses:'부품 · 값(이름만)',dir:'modules/',next:'첫 모듈 = 빠른 거름. 필터 창에서 속성을 칩으로 고정(최대 3).'},
  {id:'보기',st:'비어 있음',what:'데이터를 보여 주는 방식 — 표, 목록, 카드(갤러리), 캘린더, 피드.',uses:'모듈 · 부품 · 값(이름만)',dir:'views/',next:'모듈이 몇 개 만들어진 뒤에 시작.'},
  {id:'메뉴',st:'비어 있음',what:'메뉴마다 어떤 보기와 모듈을 쓸지 이름으로 고르는 선언(spec). 직접 그리지 않는다.',uses:'보기 · 모듈 이름',dir:'menus/',next:'보기가 만들어진 뒤에 시작.'},
@@ -830,7 +830,7 @@ function modulesView(){
   }
   /* 모듈 보기: 모듈 하나를 고르고, 입력 묶음을 고치면 그 모듈이 바로 바뀐다 */
   var D=MODS.data||{}, META=MODS.meta||{}, EX={ '입구소개판':D['로그인'].왼쪽.입력, '로그인칸':D['로그인'].오른쪽.입력, '관사진판':D['관 고르기'].왼쪽.입력, '관선택목록':D['관 고르기'].오른쪽.입력, '입구상단줄':D['관 고르기'].상단줄 };
-  if(isP){ META=MODS.parts; EX={}; Object.keys(META).forEach(function(k){ EX[k]=''; }); } if(!EX[cm]) cm=Object.keys(EX)[0];
+  if(isP){ META=MODS.parts; EX={}; Object.keys(META).forEach(function(k){ EX[k]=''; }); } if(!(cm in EX)) cm=Object.keys(EX)[0];
   var names=Object.keys(EX); var pick=el('div','subnav'); names.forEach(function(n){ var b=el('button',null,(META[n]&&META[n]['이름'])||n); b.type='button'; b.setAttribute('aria-selected',String(n===cm)); b.onclick=function(){ if(isP) partName=n; else modName=n; showLayer(); }; pick.appendChild(b); }); ctxAdd(pick,isP?2:3);
   var mi=META[cm]||{}; box.appendChild(el('div','pv-note','【'+(mi['이름']||cm)+'】 '+(mi['안내']||'')+(mi['입력']?'  입력: '+mi['입력']:'')));
   box.appendChild(el('div','pv-note','그림 위에 마우스를 올리면 부품이 차지하는 칸이 나옵니다. 누르면 왼쪽에 글 · 선 · 간격 정보가 나오고 값 이름을 골라 바로 바꿀 수 있습니다.'));
@@ -838,7 +838,7 @@ function modulesView(){
   var stage=el('div'); stage.style.minWidth='0';
   var curV=EX[cm], mw=720, ctl=el('div','panel'), info=el('div'), used=el('div');
   ctl.style.display='flex'; ctl.style.flexWrap='wrap'; ctl.style.gap='8px'; ctl.style.alignItems='center'; ctl.style.padding='10px';
-  var rng=document.createElement('input'); rng.type='range'; rng.min='320'; rng.max='1440'; rng.step='10'; rng.style.flex='1 1 200px'; rng.setAttribute('aria-label','화면 폭');
+  var rng=document.createElement('input'); rng.type='range'; rng.min='320'; rng.max='1440'; rng.step='10'; rng.style.flex='1 1 120px'; rng.style.minWidth='100px'; rng.setAttribute('aria-label','화면 폭');
   var num=document.createElement('input'); num.type='number'; num.min='200'; num.max='2000'; num.style.width='84px'; num.setAttribute('aria-label','화면 폭 숫자');
   var lab=el('strong',null,'화면 폭'); ctl.appendChild(lab); ctl.appendChild(rng); ctl.appendChild(num); ctl.appendChild(el('span',null,'px'));
   var presets=[['폰','폭-폰-끝'],['태블릿','폭-태블릿-끝'],['넓은 화면','폭-넓은화면-시작']];
@@ -939,7 +939,7 @@ function modulesView(){
   window.__hist=function(){ bUndo.disabled=HI<=0; bRedo.disabled=HI>=HIST.length-1; ttl.textContent=((mi['이름']||cm))+' · '+mw+'px'; };
   var kz=function(e){ if(!document.body.contains(stage)){ document.removeEventListener('keydown',kz); return; } var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA') return; if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); if(modOvGo(e.shiftKey?1:-1)) draw(); } }; document.addEventListener('keydown',kz);
   stage.style.cssText='min-width:0;background:var(--ui-panel);box-shadow:0 2px 10px rgba(0,0,0,.12);border-radius:4px;align-self:flex-start;max-width:100%';
-  ctl.className=''; ctl.style.cssText='position:sticky;bottom:12px;align-self:center;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 14px;background:var(--ui-panel);border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.18);margin-top:auto;z-index:6';
+  ctl.className=''; ctl.style.cssText='position:sticky;bottom:12px;align-self:center;display:flex;flex-wrap:nowrap;white-space:nowrap;gap:8px;align-items:center;padding:6px 14px;background:var(--ui-panel);border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.18);margin-top:auto;z-index:6';
   var padb=el('div'); padb.style.height='48px'; padb.style.flex='none';
   cvs.appendChild(tb); cvs.appendChild(stage); cvs.appendChild(padb); cvs.appendChild(ctl);
   cv.appendChild(rail); cv.appendChild(side); cv.appendChild(cvs); box.appendChild(cv); setW(mw);

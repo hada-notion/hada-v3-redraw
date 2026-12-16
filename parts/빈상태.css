@@ -1,0 +1,5 @@
+/* 빈 상태 부품: 아이콘 칸 + 제목 + 안내 + (선택) 단추. 가운데 모음 */
+.p-빈상태{display:flex;flex-direction:column;align-items:center;gap:var(--간격-기본);padding:var(--간격-틀);text-align:center}
+.p-빈상태 .제목{font:var(--글자꼴-본문제목-강조);color:var(--뜻-글-제목)}
+.p-빈상태 .안내{font:var(--글자꼴-본문);color:var(--뜻-글-보조)}
+.p-빈상태 .p-아이콘칸{margin-bottom:var(--간격-기본)}

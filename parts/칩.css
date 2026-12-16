@@ -1,0 +1,18 @@
+/* 칩 · 꼬리표 · 상태 부품: 뜻의 상태 묶음(바탕 · 글자 · 점)을 그대로 따른다. 톤 = 새로움 정상 완료 경고 끝 비활성 */
+.p-칩{display:inline-flex;align-items:center;gap:var(--간격-붙임);height:calc(var(--간격-묶음) + var(--간격-기본));padding:0 var(--간격-기본);border-radius:var(--모서리-작은);background:var(--색-회색-2);color:var(--뜻-글-보조);font:var(--글자꼴-세부설명-강조)}
+.p-칩.새로움{background:var(--뜻-상태-새로움-바탕);color:var(--뜻-상태-새로움-글자)}
+.p-칩.정상{background:var(--뜻-상태-정상-바탕);color:var(--뜻-상태-정상-글자)}
+.p-칩.완료{background:var(--뜻-상태-완료-바탕);color:var(--뜻-상태-완료-글자)}
+.p-칩.경고{background:var(--뜻-상태-경고-바탕);color:var(--뜻-상태-경고-글자)}
+.p-칩.끝{background:var(--뜻-상태-끝-바탕);color:var(--뜻-상태-끝-글자)}
+.p-칩.비활성{background:var(--뜻-상태-비활성-바탕);color:var(--뜻-상태-비활성-글자)}
+.p-꼬리표{display:inline-grid;place-items:center;min-width:var(--간격-묶음);height:var(--간격-묶음);padding:0 var(--간격-붙임);border-radius:var(--모서리-작은);background:var(--뜻-강조);color:var(--뜻-강조-위글자);font:var(--글자꼴-꼬리표-강조)}
+.p-꼬리표.경고{background:var(--뜻-상태-경고-점)}
+.p-꼬리표.끝{background:var(--뜻-상태-끝-점)}
+.p-상태{display:inline-flex;align-items:center;gap:var(--간격-기본);font:var(--글자꼴-본문);color:var(--뜻-글-본문)}
+.p-상태::before{content:"";width:calc(var(--간격-붙임) * 2);height:calc(var(--간격-붙임) * 2);border-radius:var(--모서리-작은);background:var(--뜻-상태-비활성-점)}
+.p-상태.새로움::before{background:var(--뜻-상태-새로움-점)}
+.p-상태.정상::before{background:var(--뜻-상태-정상-점)}
+.p-상태.완료::before{background:var(--뜻-상태-완료-점)}
+.p-상태.경고::before{background:var(--뜻-상태-경고-점)}
+.p-상태.끝::before{background:var(--뜻-상태-끝-점)}
