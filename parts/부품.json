@@ -43,7 +43,7 @@
     "변형": [
       {
         "이름": "기본(아이콘)",
-        "html": "<span class=\"p-아이콘칸\">{{아이콘-달력확인}}</span>"
+        "html": "<span class=\"p-아이콘칸\">{{아이콘-calendar-check}}</span>"
       },
       {
         "이름": "기본(글자)",
@@ -61,11 +61,11 @@
     "변형": [
       {
         "이름": "단추",
-        "html": "<button class=\"p-단추\" type=\"button\">{{아이콘-격자}}전체 관 보기</button>"
+        "html": "<button class=\"p-단추\" type=\"button\">{{아이콘-grid}}전체 관 보기</button>"
       },
       {
         "이름": "글자 단추",
-        "html": "<button class=\"p-글자단추\" type=\"button\">{{아이콘-카메라}}사진 바꾸기</button>"
+        "html": "<button class=\"p-글자단추\" type=\"button\">{{아이콘-camera}}사진 바꾸기</button>"
       }
     ]
   },
@@ -85,11 +85,11 @@
     "변형": [
       {
         "이름": "기본",
-        "html": "<button class=\"p-목록항목\" type=\"button\"><span class=\"p-아이콘칸\">1</span><span class=\"이름\">1관</span>{{아이콘-오른쪽}}</button>"
+        "html": "<button class=\"p-목록항목\" type=\"button\"><span class=\"p-아이콘칸\">1</span><span class=\"이름\">1관</span>{{아이콘-chevron-right}}</button>"
       },
       {
         "이름": "선택",
-        "html": "<button class=\"p-목록항목 선택\" type=\"button\"><span class=\"p-아이콘칸\">2</span><span class=\"이름\">2관</span>{{아이콘-오른쪽}}</button>"
+        "html": "<button class=\"p-목록항목 선택\" type=\"button\"><span class=\"p-아이콘칸\">2</span><span class=\"이름\">2관</span>{{아이콘-chevron-right}}</button>"
       },
       {
         "이름": "강조",
@@ -97,7 +97,7 @@
       },
       {
         "이름": "합계",
-        "html": "<button class=\"p-목록항목 합계\" type=\"button\"><span class=\"이름\">전체 관 보기</span>{{아이콘-오른쪽}}</button>"
+        "html": "<button class=\"p-목록항목 합계\" type=\"button\"><span class=\"이름\">전체 관 보기</span>{{아이콘-chevron-right}}</button>"
       }
     ]
   },
@@ -140,7 +140,7 @@
       },
       {
         "이름": "사용자 칸",
-        "html": "<button class=\"p-사용자칸\" type=\"button\"><span class=\"p-아바타\">사</span>사용자{{아이콘-아래}}</button>"
+        "html": "<button class=\"p-사용자칸\" type=\"button\"><span class=\"p-아바타\">사</span>사용자{{아이콘-chevron-down}}</button>"
       }
     ]
   },
@@ -166,7 +166,7 @@
       },
       {
         "이름": "아이콘 + 글",
-        "html": "<button class=\"p-버튼\" type=\"button\">{{아이콘-카메라}}사진 바꾸기</button>"
+        "html": "<button class=\"p-버튼\" type=\"button\">{{아이콘-camera}}사진 바꾸기</button>"
       }
     ]
   },
@@ -262,7 +262,7 @@
       },
       {
         "이름": "단추 없음",
-        "html": "<div class=\"p-빈상태\"><span class=\"p-아이콘칸\">{{아이콘-말풍선}}</span><div class=\"제목\">새 알림이 없습니다</div><div class=\"안내\">알림이 오면 여기에 보입니다.</div></div>"
+        "html": "<div class=\"p-빈상태\"><span class=\"p-아이콘칸\">{{아이콘-message-square}}</span><div class=\"제목\">새 알림이 없습니다</div><div class=\"안내\">알림이 오면 여기에 보입니다.</div></div>"
       }
     ]
   }
