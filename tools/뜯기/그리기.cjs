@@ -61,6 +61,7 @@ function layoutInPage(arg) {
     if (n.크기 === '내용만큼') s += 'flex:none;';
     if (n.폭) s += 'width:' + V(n.폭) + ';flex:none;';
     if (n.최소높이) s += 'min-height:' + V(n.최소높이) + ';';
+    if (n['칸 차지']) { const cs = n['칸 차지']; if (cs.폭) s += 'grid-column:span ' + Math.max(1, Math.min(4, Number(cs.폭) || 1)) + ';'; if (cs.높이) s += 'height:' + V(cs.높이) + ';'; }
     if (n.최대높이) s += 'max-height:' + V(n.최대높이) + ';overflow:auto;';
     if (n.비율) s += 'aspect-ratio:' + ({ '16:9': '16 / 9', '3:4': '3 / 4' }[n.비율] || 'auto') + ';';   /* 엔진 비율 */
     if (n.겹침 && n.겹침.자리) { const gd = n.겹침.거리 ? V(n.겹침.거리) : '0', gp = { '왼쪽 위': ['top', 'left'], '오른쪽 위': ['top', 'right'], '왼쪽 아래': ['bottom', 'left'], '오른쪽 아래': ['bottom', 'right'], '가운데': null }[n.겹침.자리]; s += 'position:absolute;z-index:2;' + (gp ? gp[0] + ':' + gd + ';' + gp[1] + ':' + gd + ';' : 'top:50%;left:50%;transform:translate(-50%,-50%);'); }   /* 엔진 겹침 */
