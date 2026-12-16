@@ -50,24 +50,28 @@ function layoutInPage(arg) {
   const rowsOf = (n, ctx) => { const r = n.반복; let rows = ctx.over && r.자리 in ctx.over ? ctx.over[r.자리] : (r.예시 != null ? r.예시 : look(ctx, r.자리)); rows = rows || [];
     if (r.최대) rows = rows.slice(0, r.최대);
     return rows.map(x => { if (x && typeof x === 'object' && !Array.isArray(x)) return x; const a = Array.isArray(x) ? x : [x]; const o = {}; (r.칸 || []).forEach((k, i) => o[k] = a[i]); return o; }); };
-  const shown = (n, ctx) => { const b = n.보임; if (!b) return true;
+  const shown1 = (b, n, ctx) => { if (!b) return true;
     if (b.조건 === '상태') return [].concat(b.값).some(x => (ctx.states || []).includes(x) || look(ctx, '상태') === x);
     if (b.조건 === '값 있음') { let v = look(ctx, b.값); if (v === undefined && ctx.over && b.값 in ctx.over) v = ctx.over[b.값]; if (v === undefined && n.자리 && n.자리[b.값]) v = n.자리[b.값].예시; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }
     return true; };
+  const shown = (n, ctx) => { const b = n.보임; if (!b) return true; return (Array.isArray(b) ? b : [b]).every(x => shown1(x, n, ctx)); };
   const sizeCss = (n, pdir) => { let s = '';
     if (n.크기 === '채움') s += 'flex:1 1 0;' + (pdir === '가로' ? 'min-width:0;' : 'min-height:0;') + (pdir === '세로' ? 'align-self:stretch;' : '');
     if (n.크기 === '내용만큼') s += 'flex:none;';
     if (n.폭) s += 'width:' + V(n.폭) + ';flex:none;';
     if (n.최소높이) s += 'min-height:' + V(n.최소높이) + ';';
     if (n.최대높이) s += 'max-height:' + V(n.최대높이) + ';overflow:auto;';
+    if (n.비율) s += 'aspect-ratio:' + ({ '16:9': '16 / 9', '3:4': '3 / 4' }[n.비율] || 'auto') + ';';   /* 엔진 비율 */
+    if (n.겹침 && n.겹침.자리) { const gd = n.겹침.거리 ? V(n.겹침.거리) : '0', gp = { '왼쪽 위': ['top', 'left'], '오른쪽 위': ['top', 'right'], '왼쪽 아래': ['bottom', 'left'], '오른쪽 아래': ['bottom', 'right'], '가운데': null }[n.겹침.자리]; s += 'position:absolute;z-index:2;' + (gp ? gp[0] + ':' + gd + ';' + gp[1] + ':' + gd + ';' : 'top:50%;left:50%;transform:translate(-50%,-50%);'); }   /* 엔진 겹침 */
     return s; };
   const boxCss = n => { // 묶음 배치
     let s;
-    if (n.방향 === '격자') s = 'display:grid;grid-template-columns:repeat(' + (n.열 || 2) + ',minmax(0,1fr));' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
+    if (n.방향 === '격자') s = 'display:grid;grid-template-columns:' + (n['최소 폭'] ? 'repeat(auto-fill,minmax(' + V(n['최소 폭']) + ',1fr))' : 'repeat(' + (n.열 || 2) + ',minmax(0,1fr))') + ';' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
     else { s = 'display:flex;flex-direction:' + (n.방향 === '가로' ? 'row' : 'column') + ';' + (n.간격 ? 'gap:' + V(n.간격) + ';' : '');
       const h = H[n['가로 정렬']], v = VV[n['세로 정렬']];
       if (n.방향 === '가로') { if (h) s += 'justify-content:' + h + ';'; if (v) s += 'align-items:' + v + ';'; }
       else { if (h && h !== 'space-between') s += 'align-items:' + h + ';'; if (v) s += 'justify-content:' + v + ';'; } }
+    if ((n.안 || []).some(c => c && c.겹침)) s += 'position:relative;';
     return s; };
   const fill = (node, slots) => { // 받음 자리 채우기(복사본에)
     const rootExtra = {};
@@ -92,7 +96,7 @@ function layoutInPage(arg) {
     h = h.replace(/^<div class="([^"]*)"/, '<div class="$1" data-부품="' + code + '"');
     if (extra) h = h.replace(/^(<div[^>]*? style=")([^"]*)"/, (a, b, c) => b + c + ';' + extra + '"'); // 부품 뿌리 꾸밈 뒤에 붙여 이기게
     if (n.안 && n.안.length) { // 그릇: 부품 자기 요소 뒤에 안쪽 배치
-      const inner = '<div data-그릇안 style="' + boxCss({ 방향: n.방향 || '세로', 간격: n.간격, '가로 정렬': n['가로 정렬'], '세로 정렬': n['세로 정렬'] }) + 'flex:1 1 auto;min-width:0;align-self:stretch;">' + kids(n.안, ctx, n.방향 || '세로') + '</div>';
+      const inner = '<div data-그릇안 style="' + boxCss({ 방향: n.방향 || '세로', 간격: n.간격, '가로 정렬': n['가로 정렬'], '세로 정렬': n['세로 정렬'], 안: n.안 }) + 'flex:1 1 auto;min-width:0;align-self:stretch;">' + kids(n.안, ctx, n.방향 || '세로') + '</div>';
       h = h.slice(0, h.lastIndexOf('</div>')) + inner + '</div>';
     }
     return h;
