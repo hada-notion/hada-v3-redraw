@@ -200,7 +200,7 @@ function renameVal(g,k,nu,isSuffix){
 var TABS = [
   {id:'색', label:'색', file:'색'}, {id:'글자', label:'글자', file:'글자'}, {id:'간격', label:'간격', file:'간격'},
   {id:'모서리', label:'모서리', file:'모서리'}, {id:'선', label:'선', file:'선'}, {id:'폭', label:'폭', file:'폭'},
-  {id:'효과', label:'겹침·그림자·시간', file:'겹침-그림자-시간'}, {id:'뜻', label:'뜻', file:'뜻'}, {id:'조각', label:'조각', file:'조각'}
+  {id:'효과', label:'겹침·그림자·시간', file:'겹침-그림자-시간'}, {id:'조각', label:'조각', file:'조각'}
 ];
 /* 이름 규칙: 이 종류는 앞 글자가 정해져 있어 직접 적지 않는다(자동으로 붙음). 간격·모서리는 숫자만으로 된 이름을 새로 만들지 않는다 */
 var PREFIX = {'글자꼴':'글자꼴-','글꼴':'글꼴-','간격':'간격-','모서리':'모서리-','선':'선-','층':'층-','그림자':'그림자-','시간':'시간-','투명':'투명-'};
@@ -283,7 +283,7 @@ function usedBy(g,k){
   /* 이 값을 부르는 다른 값(뜻 · 선)을 찾아 보여 준다 */
   var out=[];
   if(g==='색'){
-    var m=DATA['뜻']['뜻']; Object.keys(m).forEach(function(n){ if(n[0]!=='_' && eff('뜻',n)===k) out.push(n); });
+    var m=Object.assign({},DATA['뜻']['뜻'],over['뜻']||{}); Object.keys(m).forEach(function(n){ if(n[0]!=='_' && eff('뜻',n)===k) out.push(n); });
     ['선'].forEach(function(gg){ var o=DATA['선']['선']; Object.keys(o).forEach(function(n){ if(n[0]!=='_' && typeof o[n]==='object' && eff('선',n) && eff('선',n)['색']===k) out.push(n); }); });
   }
   if(g==='글자꼴' && isFontCell(k)){
@@ -393,12 +393,33 @@ function colorGrid(keys){
   return box;
 }
 /* 사용처: 이 값을 부르는 뜻·선(값 파일 안)과 화면 코드의 자리(파일:줄)를 모두 보여 준다 */
+/* 뜻: 이 색에 붙은 뜻을 보여 주고 고친다(이름 · 가리키는 색 · 새 뜻 붙이기). 뜻은 이름이 곧 의미다 */
+function meaningRows(box,k){
+  var all=Object.assign({},DATA['뜻']['뜻'],over['뜻']||{});
+  var names=Object.keys(all).filter(function(n){ return n[0]!=='_' && eff('뜻',n)===k; });
+  box.appendChild(el('div','pv-note','뜻 '+names.length+'개 — 이 색을 부르는 이름(의미)'));
+  names.forEach(function(n){
+    var r=el('div','ed'); r.style.gap='6px';
+    var ni=el('input','w'); ni.type='text'; ni.value=nameOf('뜻',n); ni.style.width='150px'; ni.style.flex='1 1 140px'; ni.setAttribute('aria-label','뜻 이름 '+n);
+    ni.onchange=function(){ var er=renameVal('뜻',n,ni.value,false); if(er){ toast(er); ni.value=nameOf('뜻',n); return; } toast('이름을 바꿨습니다: '+nameOf('뜻',n)); render(); };
+    var s=el('select'); s.setAttribute('aria-label',n+' 가리키는 색'); colorNames().forEach(function(c){ var o=el('option',null,nameOf('색',c)); o.value=c; if(c===k) o.selected=true; s.appendChild(o); });
+    s.onchange=function(){ setVal('뜻',n,s.value); render(); };
+    r.appendChild(ni); r.appendChild(s);
+    if(baseOf('뜻',n)===undefined){ var x=el('button',null,'지우기'); x.type='button'; x.onclick=function(){ if(over['뜻']){ delete over['뜻'][n]; if(!Object.keys(over['뜻']).length) delete over['뜻']; } if(ren['뜻']){ delete ren['뜻'][n]; if(!Object.keys(ren['뜻']).length) delete ren['뜻']; } save(); applyPreview(); render(); }; r.appendChild(x); }
+    box.appendChild(r);
+  });
+  var ar=el('div','ed'); ar.style.gap='6px'; var ai=el('input','w'); ai.type='text'; ai.placeholder='새 뜻 이름(예: 상태-성공-글자)'; ai.style.width='210px'; ai.setAttribute('aria-label','새 뜻 이름');
+  var ab=el('button',null,'뜻 붙이기'); ab.type='button'; var am=el('span','pv-note','');
+  ab.onclick=function(){ var nm=ai.value.trim(); var er=!nm?'이름을 적어 주세요.':(!/^[가-힣A-Za-z0-9.\-]+$/.test(nm)?'이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.':(allNames()[nm]?'같은 이름이 이미 있습니다: '+nm:'')); if(er){ am.textContent=er; am.style.color='#B4231F'; return; } setVal('뜻',nm,k); toast('뜻을 붙였습니다: '+nm); render(); };
+  ar.appendChild(ai); ar.appendChild(ab); box.appendChild(ar); box.appendChild(am);
+}
 function usageBox(g,k){
   var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='6px';
   box.appendChild(el('strong',null,'사용처'));
-  var ub=usedBy(g,k).map(function(n){ return nameOf(groupOf(n)||'뜻',n); });
+  if(g==='색') meaningRows(box,k);
+  var ub=usedBy(g,k).filter(function(n){ return g!=='색' || groupOf(n)==='선'; }).map(function(n){ return nameOf(groupOf(n)||'뜻',n); });
   var list=USAGE[k]||[];
-  if(!ub.length && !list.length){ box.appendChild(el('div','pv-note','아직 쓰는 곳이 없습니다. 화면 코드가 이 값을 쓰면 여기에 파일과 줄이 나타납니다.')); return box; }
+  if(!ub.length && !list.length){ box.appendChild(el('div','pv-note',g==='색'?'선 · 화면 코드에는 아직 쓰는 곳이 없습니다. 화면 코드가 이 값을 쓰면 여기에 파일과 줄이 나타납니다.':'아직 쓰는 곳이 없습니다. 화면 코드가 이 값을 쓰면 여기에 파일과 줄이 나타납니다.')); return box; }
   if(ub.length){ box.appendChild(el('div','pv-note','값 파일 안: '+ub.join(', ')+' (이 값을 이름으로 부름)')); }
   if(list.length){
     var by={}; list.forEach(function(u){ (by[u.file]=by[u.file]||[]).push(u.line); });
