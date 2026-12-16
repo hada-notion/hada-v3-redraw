@@ -1,0 +1,330 @@
+<title>하다 값 관리</title>
+<meta name="claude:search" content="하다 학원관리 화면의 색, 글자, 간격, 모서리, 선, 폭, 겹침, 그림자, 시간 값을 종류별 탭으로 보고 고치는 관리자 페이지. 값을 바꾸면 아래 미리보기와 같은 값을 쓰는 곳이 모두 같이 바뀐다. 디자인 토큰 편집기와 비슷하다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 배치: 맨 위 미리보기 한 장 + 종류별 탭 + 값 줄(이름 · 모양 · 고치는 칸). 관리 화면 자체의 색은 --ui-*, 값표의 색은 미리보기에서만 쓴다 */
+:root{
+  --ui-bg:#F7F6F2; --ui-panel:#FFFFFF; --ui-fg:#23221F; --ui-sub:#6B6962; --ui-line:#E3E1DC;
+  --ui-accent:#2F4FA8; --ui-accent-soft:#E8EDF8; --ui-changed:#FFF4D6; --ui-changed-line:#E0B84A;
+  --ui-code:#F0EEE8; --ui-checker-a:#FFFFFF; --ui-checker-b:#E9E7E1;
+  --font-ui:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ui-bg:#17171A; --ui-panel:#1F1F23; --ui-fg:#ECEBE6; --ui-sub:#A3A199; --ui-line:#33333A;
+  --ui-accent:#8DABE8; --ui-accent-soft:#25304F; --ui-changed:#3A3115; --ui-changed-line:#8A7228;
+  --ui-code:#2A2A2F; --ui-checker-a:#2B2B30; --ui-checker-b:#38383E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ui-bg:#17171A; --ui-panel:#1F1F23; --ui-fg:#ECEBE6; --ui-sub:#A3A199; --ui-line:#33333A;
+  --ui-accent:#8DABE8; --ui-accent-soft:#25304F; --ui-changed:#3A3115; --ui-changed-line:#8A7228;
+  --ui-code:#2A2A2F; --ui-checker-a:#2B2B30; --ui-checker-b:#38383E; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--ui-bg);color:var(--ui-fg);font-family:var(--font-ui);font-size:14px;line-height:1.5;
+  padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--ui-sub);margin:4px 0 0}
+.top{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:var(--ui-fg);background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--ui-accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ui-accent);outline-offset:1px}
+button.primary{background:var(--ui-accent);color:#fff;border-color:var(--ui-accent)}
+:root[data-theme="dark"] button.primary{color:#101216}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{color:#101216}}
+.panel{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:12px}
+/* 미리보기 */
+.pv-wrap{padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+@media (max-width:760px){.pv-wrap{grid-template-columns:minmax(0,1fr)}}
+.pv-note{font-size:12px;color:var(--ui-sub)}
+.pv{padding:var(--간격-틀);background:var(--v-bg);border-radius:var(--모서리-큰);display:flex;flex-direction:column;gap:var(--간격-묶음);font-family:var(--글꼴-기본)}
+.pv-card{background:#fff;color:#1F1E1B;border:var(--선-테두리);border-radius:var(--모서리-기본);padding:var(--간격-묶음);display:flex;flex-direction:column;gap:var(--간격-붙임);box-shadow:var(--그림자-작게)}
+.pv-title{font-size:var(--제목-크기);font-weight:var(--제목-굵기);line-height:var(--제목-줄);margin:0}
+.pv-body{font-size:var(--본문-크기);font-weight:var(--본문-굵기);line-height:var(--본문-줄);margin:0;color:#5F5E5A}
+.pv-row{display:flex;gap:var(--간격-기본);flex-wrap:wrap;align-items:center}
+.pv-btn{background:var(--강조);color:var(--강조-위글자);border:0;border-radius:var(--모서리-기본);padding:var(--간격-붙임) var(--간격-묶음);font:inherit;font-weight:600;transition:background var(--시간-빠름)}
+.pv-btn:hover{background:var(--강조-누름)}
+.pv-btn.soft{background:var(--강조-연한바탕);color:var(--강조)}
+.pv-chip{background:var(--강조-연한바탕);color:var(--강조);border-radius:var(--모서리-둥근);padding:2px var(--간격-기본);font-size:var(--꼬리표-크기);font-weight:var(--꼬리표-굵기)}
+.pv-hr{border:0;border-top:var(--선-구분);margin:0}
+/* 탭 */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--ui-line)}
+.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--ui-sub)}
+.tab[aria-selected="true"]{color:var(--ui-fg);border-bottom-color:var(--ui-accent);font-weight:600}
+.tab .n{font-size:11px;color:var(--ui-sub);margin-left:4px}
+/* 묶음 */
+.group{display:flex;flex-direction:column;gap:8px}
+.group h2{font-size:15px;margin:8px 0 0;font-weight:700}
+.desc{color:var(--ui-sub);font-size:12.5px;margin:0;max-width:80ch;text-wrap:pretty}
+.rows{overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1.1fr) minmax(0,1fr) 28px;gap:12px;padding:10px 14px;align-items:center;border-top:1px solid var(--ui-line)}
+.row:first-child{border-top:0}
+.row.changed{background:var(--ui-changed);box-shadow:inset 3px 0 0 var(--ui-changed-line)}
+@media (max-width:760px){.row{grid-template-columns:minmax(0,1fr) 28px}.row .pvw,.row .ed{grid-column:1 / -1}}
+.nm{font-family:var(--font-mono);font-size:12.5px;overflow-wrap:anywhere}
+.use{display:block;color:var(--ui-sub);font-family:var(--font-ui);font-size:11.5px;margin-top:2px}
+.pvw{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden}
+.ed{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.ed label{font-size:11.5px;color:var(--ui-sub);display:flex;gap:4px;align-items:center}
+input,select{font:inherit;color:var(--ui-fg);background:var(--ui-bg);border:1px solid var(--ui-line);border-radius:6px;padding:5px 8px;min-width:0}
+input.s{width:76px} input.w{width:100%;font-family:var(--font-mono);font-size:12.5px}
+input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
+.sw{width:44px;height:28px;border-radius:6px;border:1px solid var(--ui-line);flex:none;
+  background-image:linear-gradient(45deg,var(--ui-checker-b) 25%,transparent 25%,transparent 75%,var(--ui-checker-b) 75%),linear-gradient(45deg,var(--ui-checker-b) 25%,var(--ui-checker-a) 25%,var(--ui-checker-a) 75%,var(--ui-checker-b) 75%);
+  background-size:10px 10px;background-position:0 0,5px 5px;position:relative;overflow:hidden}
+.sw i{position:absolute;inset:0;display:block}
+.val{font-family:var(--font-mono);font-size:12px;color:var(--ui-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar{height:12px;background:var(--ui-accent);border-radius:3px;flex:none;max-width:100%}
+.box{width:56px;height:34px;background:var(--ui-accent-soft);border:1px solid var(--ui-accent);flex:none}
+.shadowbox{width:56px;height:34px;background:var(--ui-panel);border-radius:6px;flex:none}
+.track{width:90px;height:20px;border-radius:10px;background:var(--ui-code);position:relative;flex:none}
+.track b{position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--ui-accent);transition-property:left;transition-timing-function:ease-out}
+.track:hover b{left:73px}
+.reset{border:0;background:none;padding:0;width:28px;height:28px;color:var(--ui-sub);border-radius:6px;visibility:hidden}
+.changed .reset{visibility:visible}
+.reset:hover{color:var(--ui-fg);background:var(--ui-code)}
+.line{width:90px;flex:none}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ui-fg);color:var(--ui-bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px;background:var(--ui-code);color:var(--ui-fg);border:1px solid var(--ui-line);border-radius:8px;padding:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>값 관리</h1>
+      <p class="sub">값을 바꾸면 같은 값을 쓰는 곳이 모두 같이 바뀝니다. 바꾼 값은 이 브라우저에만 저장됩니다.</p>
+    </div>
+    <div class="btns">
+      <button id="copy" class="primary" type="button">바뀐 값 복사</button>
+      <button id="resetAll" type="button">모두 되돌리기</button>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="미리보기">
+    <div class="pv-wrap">
+      <div class="pv" id="pv">
+        <div class="pv-card">
+          <h3 class="pv-title">김서연 · 12월 수강료</h3>
+          <p class="pv-body">중2 수학 A반 · 월·수 16:00–17:30</p>
+          <hr class="pv-hr">
+          <div class="pv-row"><span class="pv-chip">부분 납부</span><span class="pv-chip">150,000원</span></div>
+          <div class="pv-row"><button class="pv-btn" type="button">수납 처리</button><button class="pv-btn soft" type="button">영수증</button></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
+        <strong>미리보기</strong>
+        <span class="pv-note">아래 값을 바꾸면 이 카드가 바로 바뀝니다. 단추에 마우스를 올리면 시간 값도 볼 수 있습니다. 색은 뜻(강조 등)을 거쳐 이름으로 이어집니다.</span>
+        <span class="pv-note" id="pvInfo"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="body" role="tabpanel" style="display:flex;flex-direction:column;gap:20px"></div>
+
+  <section class="panel" style="padding:14px;display:none" id="exportBox">
+    <strong>바뀐 값(복사해서 전달)</strong>
+    <textarea id="exportText" readonly></textarea>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+(function(){
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var KEY = 'hada-values-overrides-v1';
+var over = {};
+try{ over = JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ over = {}; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(over)); }catch(e){} }
+
+var TABS = [
+  {id:'색', label:'색', file:'색'}, {id:'글자', label:'글자', file:'글자'}, {id:'간격', label:'간격', file:'간격'},
+  {id:'모서리', label:'모서리', file:'모서리'}, {id:'선', label:'선', file:'선'}, {id:'폭', label:'폭', file:'폭'},
+  {id:'효과', label:'겹침·그림자·시간', file:'겹침-그림자-시간'}, {id:'뜻', label:'뜻', file:'뜻'}, {id:'조각', label:'조각', file:'조각'}
+];
+var UNIT = {'간격':'px','모서리':'px','폭':'px','글자':'px'};
+
+/* 이름 → 값 찾기(고친 값이 먼저) */
+function baseOf(g,k){ for(var f in DATA){ if(DATA[f][g] && k in DATA[f][g]) return DATA[f][g][k]; } }
+function groupOf(k){ for(var f in DATA){ for(var g in DATA[f]){ if(g[0]!=='_' && k in DATA[f][g] && k[0]!=='_') return g; } } }
+function eff(g,k){ if(over[g] && k in over[g]) return over[g][k]; return baseOf(g,k); }
+function findByName(name){
+  var order=['색','투명','그림자','시간','간격','모서리','글자','굵기','층','폭','글꼴','뜻'];
+  for(var i=0;i<order.length;i++){ var v=eff(order[i],name); if(v!==undefined) return {g:order[i],v:v}; }
+}
+function colorOf(name, depth){
+  depth=depth||0; if(depth>4||name==null) return String(name);
+  var r=findByName(name); if(!r) return String(name);
+  if(typeof r.v==='string' && /^(#|rgba?\(|linear-gradient)/.test(r.v)) return r.v;
+  if(typeof r.v==='string') return colorOf(r.v,depth+1);
+  return String(r.v);
+}
+function resolve(s, depth){
+  depth=depth||0; if(typeof s!=='string'||depth>4) return s;
+  return s.replace(/⟦값:([^|⟧]+)(\|[^⟧]*)?⟧/g,function(m,n){ var r=findByName(n); if(!r) return m; return resolve(String(r.g==='색'||r.g==='투명'?r.v:r.v),depth+1); });
+}
+function px(g,k){ var v=eff(g,k); return (typeof v==='number')?v+'px':String(v); }
+function lineCss(k){
+  var o=eff('선',k); if(!o||typeof o!=='object') return '1px solid #ccc';
+  return (o['굵기']||1)+'px '+(o['모양']||'solid')+' '+colorOf(o['색']||'회색-2');
+}
+function applyPreview(){
+  var s=document.documentElement.style, set=function(n,v){ s.setProperty('--'+n, v); };
+  ['간격-붙임','간격-기본','간격-칸여백','간격-묶음','간격-틀','모서리-작은','모서리-기본','모서리-큰'].forEach(function(n){ set(n, px(n.split('-')[0],n)); });
+  set('모서리-둥근','999px');
+  ['강조','강조-연한바탕','강조-누름','강조-위글자'].forEach(function(n){ set(n, colorOf(eff('뜻',n))); });
+  ['선-구분','선-테두리'].forEach(function(n){ set(n, lineCss(n)); });
+  ['그림자-작게'].forEach(function(n){ set(n, resolve(String(eff('그림자',n)))); });
+  ['시간-빠름'].forEach(function(n){ set(n, String(eff('시간',n))); });
+  set('글꼴-기본', String(eff('글꼴','글꼴-기본')));
+  [['제목','글자꼴-제목'],['본문','글자꼴-본문'],['꼬리표','글자꼴-꼬리표']].forEach(function(p){
+    var o=eff('글자꼴',p[1])||{}; set(p[0]+'-크기',(o['크기']||14)+'px'); set(p[0]+'-굵기',o['굵기']||400); set(p[0]+'-줄',o['줄높이']||1.5);
+  });
+  set('v-bg', '#F5F5F3');
+  var n=0; for(var g in over) n+=Object.keys(over[g]).length;
+  document.getElementById('pvInfo').textContent = n? ('바꾼 값 '+n+'개 적용 중'):'바꾼 값 없음(기본 값)';
+}
+
+/* 화면 */
+var cur = (location.hash||'').slice(1); if(!TABS.some(function(t){return t.id===cur;})) cur='색';
+function el(t,c,txt){ var e=document.createElement(t); if(c) e.className=c; if(txt!=null) e.textContent=txt; return e; }
+function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(function(){e.classList.remove('on');},1600); }
+
+function renderTabs(){
+  var box=document.getElementById('tabs'); box.textContent='';
+  TABS.forEach(function(t){
+    var b=el('button','tab',t.label); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected', String(t.id===cur));
+    var cnt=0, f=DATA[t.file]||{}; for(var g in f) cnt+=Object.keys(f[g]).filter(function(k){return k[0]!=='_';}).length;
+    var n=el('span','n',String(cnt)); b.appendChild(n);
+    b.onclick=function(){ cur=t.id; try{location.hash=t.id;}catch(e){} render(); };
+    box.appendChild(b);
+  });
+}
+function usedBy(g,k){
+  /* 이 값을 부르는 다른 값(뜻 · 선)을 찾아 보여 준다 */
+  var out=[];
+  if(g==='색'){
+    var m=DATA['뜻']['뜻']; Object.keys(m).forEach(function(n){ if(n[0]!=='_' && eff('뜻',n)===k) out.push(n); });
+    ['선'].forEach(function(gg){ var o=DATA['선']['선']; Object.keys(o).forEach(function(n){ if(n[0]!=='_' && typeof o[n]==='object' && eff('선',n) && eff('선',n)['색']===k) out.push(n); }); });
+  }
+  return out;
+}
+function setVal(g,k,v){
+  var b=baseOf(g,k); over[g]=over[g]||{};
+  if(JSON.stringify(v)===JSON.stringify(b)) delete over[g][k]; else over[g][k]=v;
+  if(!Object.keys(over[g]).length) delete over[g];
+  save(); applyPreview();
+}
+function isChanged(g,k){ return !!(over[g] && k in over[g]); }
+
+function previewFor(g,k,v){
+  var w=el('div','pvw');
+  var name=k;
+  if(g==='색'||g==='투명'){ var sw=el('span','sw'); var i=el('i'); i.style.background=(g==='색'?v:resolve(v)); sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
+  else if(g==='뜻'){ var sw2=el('span','sw'); var i2=el('i'); i2.style.background=colorOf(v); sw2.appendChild(i2); w.appendChild(sw2); w.appendChild(el('span','val','→ '+v+' · '+colorOf(v))); }
+  else if(g==='간격'){ var b=el('span','bar'); b.style.width=Math.min(v,200)+'px'; w.appendChild(b); w.appendChild(el('span','val',v+'px')); }
+  else if(g==='모서리'){ var bx=el('span','box'); bx.style.borderRadius=Math.min(v,999)+'px'; w.appendChild(bx); w.appendChild(el('span','val',v+'px')); }
+  else if(g==='폭'){ var b2=el('span','bar'); b2.style.width=Math.max(4,Math.min(100,v/16))+'%'; b2.style.minWidth='6px'; w.appendChild(b2); w.appendChild(el('span','val',v+'px')); }
+  else if(g==='글자'){ var t=el('span',null,'가나다 Abc 123'); t.style.fontSize=v+'px'; t.style.whiteSpace='nowrap'; w.appendChild(t); }
+  else if(g==='굵기'){ var t2=el('span',null,'가나다 Abc 123'); t2.style.fontWeight=v; w.appendChild(t2); w.appendChild(el('span','val',String(v))); }
+  else if(g==='글자꼴'){ var t3=el('span',null,'가나다 Abc 12,000원'); t3.style.fontSize=(v['크기']||14)+'px'; t3.style.fontWeight=v['굵기']||400; t3.style.lineHeight=v['줄높이']||1.5; t3.style.whiteSpace='nowrap'; w.appendChild(t3); }
+  else if(g==='글꼴'){ var t4=el('span',null,'가나다 Abc 12,000원'); t4.style.fontFamily=v; w.appendChild(t4); }
+  else if(g==='선'){ var ln=el('span','line'); ln.style.borderTop=(v['굵기']||1)+'px '+(v['모양']||'solid')+' '+colorOf(v['색']||'회색-2'); w.appendChild(ln); w.appendChild(el('span','val',(v['굵기']||'')+'px · '+(v['색']||'(색 없음)'))); }
+  else if(g==='그림자'){ var sb=el('span','shadowbox'); sb.style.boxShadow=resolve(v); w.appendChild(sb); }
+  else if(g==='시간'){ var tr=el('span','track'); var d=el('b'); d.style.transitionDuration=v; tr.appendChild(d); w.appendChild(tr); w.appendChild(el('span','val','올려 보기 · '+v)); }
+  else if(g==='층'){ w.appendChild(el('span','val','겹침 순서 '+v)); }
+  else { w.appendChild(el('span','val',typeof v==='object'?JSON.stringify(v):String(v))); }
+  return w;
+}
+function colorNames(){ var o=DATA['색']['색']; return Object.keys(o).filter(function(n){return n[0]!=='_';}); }
+function editorFor(g,k,v,rerender){
+  var ed=el('div','ed');
+  function numInput(val,cb,step,cls){ var i=el('input',cls||'s'); i.type='number'; i.value=val; if(step) i.step=step; i.setAttribute('aria-label',k); i.oninput=function(){ var n=parseFloat(i.value); if(!isNaN(n)) cb(n); }; return i; }
+  function textInput(val,cb){ var i=el('input','w'); i.type='text'; i.value=val; i.setAttribute('aria-label',k); i.oninput=function(){ cb(i.value); }; return i; }
+  function colorSelect(val,cb){ var s=el('select'); s.setAttribute('aria-label',k+' 색'); var names=colorNames(); if(names.indexOf(val)<0 && val!=null){ names=[val].concat(names); } names.forEach(function(n){ var o=el('option',null,n); o.value=n; if(n===val) o.selected=true; s.appendChild(o); }); s.onchange=function(){ cb(s.value); }; return s; }
+  if(g==='색'){
+    var c=el('input'); c.type='color'; c.setAttribute('aria-label',k); c.value=/^#[0-9a-fA-F]{6}$/.test(v)?v.toLowerCase():'#000000';
+    var t=textInput(v,function(x){ setVal(g,k,x); }); t.style.width='96px'; t.style.flex='none';
+    c.oninput=function(){ t.value=c.value.toUpperCase(); setVal(g,k,c.value.toUpperCase()); refreshRow(); };
+    t.addEventListener('input',function(){ if(/^#[0-9a-fA-F]{6}$/.test(t.value)) c.value=t.value.toLowerCase(); refreshRow(); });
+    ed.appendChild(c); ed.appendChild(t);
+  } else if(g==='뜻'){ ed.appendChild(colorSelect(v,function(x){ setVal(g,k,x); refreshRow(); }));
+  } else if(g==='간격'||g==='모서리'||g==='폭'||g==='글자'||g==='굵기'||g==='층'){
+    ed.appendChild(numInput(v,function(n){ setVal(g,k,n); refreshRow(); })); if(UNIT[g]) ed.appendChild(el('span','val',UNIT[g]));
+  } else if(g==='글자꼴'){
+    [['크기',1],['굵기',100],['줄높이',0.05]].forEach(function(f){ var lab=el('label',null,f[0]); lab.appendChild(numInput(v[f[0]],function(n){ var o=Object.assign({},eff(g,k)); o[f[0]]=n; setVal(g,k,o); refreshRow(); },f[1])); ed.appendChild(lab); });
+  } else if(g==='선'){
+    if('굵기' in v){ var l1=el('label',null,'굵기'); l1.appendChild(numInput(v['굵기'],function(n){ var o=Object.assign({},eff(g,k)); o['굵기']=n; setVal(g,k,o); refreshRow(); },0.5)); ed.appendChild(l1); }
+    if('색' in v){ ed.appendChild(colorSelect(v['색'],function(x){ var o=Object.assign({},eff(g,k)); o['색']=x; setVal(g,k,o); refreshRow(); })); }
+  } else if(typeof v==='string'){ ed.appendChild(textInput(v,function(x){ setVal(g,k,x); refreshRow(); }));
+  } else { ed.appendChild(el('span','val','(이 항목은 보기만 가능)')); }
+  var refreshRow=function(){ rerender(); };
+  return ed;
+}
+function renderRow(g,k){
+  var row=el('div','row'+(isChanged(g,k)?' changed':''));
+  var v=eff(g,k);
+  var nm=el('div','nm',k);
+  var ub=usedBy(g,k); if(ub.length) nm.appendChild(el('span','use','쓰는 뜻 · 선: '+ub.join(', ')));
+  var use = baseOf(g,k); if(v && typeof v==='object' && v['쓰는 곳']) nm.appendChild(el('span','use',v['쓰는 곳']));
+  var uses=(DATA_USES[g]||{})[k]; if(uses) nm.appendChild(el('span','use',uses));
+  row.appendChild(nm);
+  var pv=previewFor(g,k,v); row.appendChild(pv);
+  function rerender(){
+    var nv=eff(g,k);
+    var np=previewFor(g,k,nv); row.replaceChild(np,pv); pv=np;
+    row.classList.toggle('changed', isChanged(g,k));
+    /* 색을 바꾸면 그 색을 쓰는 뜻 · 선 줄의 모양도 같이 바뀐다 */
+    refreshDependents();
+  }
+  row.appendChild(editorFor(g,k,v,rerender));
+  var rs=el('button','reset','↺'); rs.type='button'; rs.title='기본값으로 되돌리기'; rs.setAttribute('aria-label',k+' 되돌리기');
+  rs.onclick=function(){ if(over[g]){ delete over[g][k]; if(!Object.keys(over[g]).length) delete over[g]; } save(); applyPreview(); render(); };
+  row.appendChild(rs);
+  return row;
+}
+var DATA_USES = {};
+function collectUses(){
+  Object.keys(DATA).forEach(function(f){ Object.keys(DATA[f]).forEach(function(g){ var u=DATA[f][g]['_쓰는 곳']; if(u && typeof u==='object') DATA_USES[g]=u; }); });
+}
+var depTimer; function refreshDependents(){ clearTimeout(depTimer); depTimer=setTimeout(function(){ var y=window.scrollY; renderBody(true); }, 250); }
+
+function renderBody(keepFocus){
+  var t=TABS.filter(function(x){return x.id===cur;})[0];
+  var body=document.getElementById('body');
+  var active=document.activeElement, aid=null, sel=null;
+  if(keepFocus && active && active.getAttribute && active.getAttribute('aria-label') && body.contains(active)){ aid=active.getAttribute('aria-label'); sel=[active.selectionStart,active.selectionEnd]; var typeA=active.tagName; }
+  body.textContent='';
+  var f=DATA[t.file]||{};
+  Object.keys(f).forEach(function(g){
+    var sec=el('section','group'); sec.appendChild(el('h2',null,g));
+    var d=f[g]['_설명']; if(d) sec.appendChild(el('p','desc',d));
+    var rows=el('div','panel rows');
+    var keys=Object.keys(f[g]).filter(function(k){return k[0]!=='_';});
+    if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
+    else keys.forEach(function(k){ rows.appendChild(renderRow(g,k)); });
+    sec.appendChild(rows); body.appendChild(sec);
+  });
+  if(aid){ var again=body.querySelector('[aria-label="'+aid.replace(/"/g,'\\"')+'"]'); if(again){ again.focus(); try{ if(sel && sel[0]!=null) again.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
+}
+function render(){ renderTabs(); renderBody(false); }
+
+document.getElementById('copy').onclick=function(){
+  var n=0; for(var g in over) n+=Object.keys(over[g]).length;
+  var text=n?JSON.stringify(over,null,2):'바뀐 값이 없습니다';
+  var box=document.getElementById('exportBox'), ta=document.getElementById('exportText');
+  box.style.display='block'; ta.value=text;
+  var done=function(){ toast(n?('바뀐 값 '+n+'개를 복사했습니다'):'바뀐 값이 없습니다'); };
+  try{ navigator.clipboard.writeText(text).then(done,function(){ ta.select(); done(); }); }catch(e){ ta.select(); done(); }
+};
+document.getElementById('resetAll').onclick=function(){
+  if(this.dataset.sure!=='1'){ this.dataset.sure='1'; this.textContent='정말 되돌리기'; var b=this; setTimeout(function(){ b.dataset.sure=''; b.textContent='모두 되돌리기'; },2500); return; }
+  over={}; save(); this.dataset.sure=''; this.textContent='모두 되돌리기'; applyPreview(); render(); toast('모두 기본값으로 되돌렸습니다');
+};
+window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice(1); if(TABS.some(function(t){return t.id===h;}) && h!==cur){ cur=h; render(); } });
+collectUses(); applyPreview(); render();
+})();
+</script>
