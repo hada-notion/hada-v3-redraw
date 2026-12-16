@@ -31,9 +31,9 @@ MOD.로그인칸 = function (o) {
     '<div class="p-칸카드 m-로그인칸"><button class="p-단추" type="button">' + A('google') + esc(o.로그인.글) + '</button><div class="p-세부설명 안내">' + esc(o.로그인.설명) + '</div></div>' +
     '<button class="p-글자단추" type="button">' + A('아이콘-잠금') + esc(o.링크.글) + '</button>';
 };
-// 관 사진 판 입력: { 사진단추(글), 환영: { 인사, 이름, 통계:[{ 숫자, 이름 }] }, 하단 }
+// 관 사진 판 입력: { 사진단추(글), 환영: { 인사, 이름, 통계:[{ 숫자, 이름, 배치('세로'|'가로') }] }, 하단 }
 MOD.사진판 = function (o) {
-  var 통계 = (o.환영.통계 || []).map(function (s) { return '<div class="p-통계상자"><span class="숫자">' + esc(s.숫자) + '</span><span class="이름">' + esc(s.이름) + '</span></div>'; }).join('');
+  var 통계 = (o.환영.통계 || []).map(function (s) { return '<div class="p-통계상자' + (s.배치 === '가로' ? ' 가로' : '') + '"><span class="숫자">' + esc(s.숫자) + '</span><span class="이름">' + esc(s.이름) + '</span></div>'; }).join('');
   return '<aside class="m-사진판"><div class="자리"></div><div class="m-로고">' + A('로고') + '</div><button class="p-글자단추" type="button">' + A('아이콘-카메라') + esc(o.사진단추) + '</button><div class="m-환영"><div class="p-본문소제목">' + esc(o.환영.인사) + '</div><div class="p-표지">' + esc(o.환영.이름) + '</div>' + 통계 + '</div><div class="p-세부설명">' + esc(o.하단) + '</div></aside>';
 };
 // 관 선택 입력: { 제목, 안내, 관:[목록 항목 입력], 전체: { 이름, 오른쪽 }, 설명 }
