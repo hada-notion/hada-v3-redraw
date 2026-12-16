@@ -100,6 +100,7 @@ function layoutInPage(arg) {
     let extra = '';
     if (rec.값 && rec.값.받음) { const o = {}; Object.entries(rec.값.받음).forEach(([prop, sl]) => { if (sl in slots) o[prop] = slots[sl]; }); if (Object.keys(o).length) extra = R.boxDecls(o); }
     extra += sizeCss(n, pdir);
+    if (slots['폭 비율'] != null && slots['폭 비율'] !== '') extra += 'width:' + Math.max(0, Math.min(100, Number(slots['폭 비율']) || 0)) + '%;flex:none;'; // 막대 비율(엔진과 같음)
     if (!shown(n, ctx)) extra += (pdir === '가로' || n.폭) && n.보임.조건 !== '값 있음' ? HIDE : 'display:none;';
     let h = R.nodeHtml(rec.노드, [], true, rec, R.familyClass(rec.code));
     h = h.replace(/^<div class="([^"]*)"/, '<div class="$1" data-부품="' + code + '"');
