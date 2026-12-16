@@ -220,7 +220,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 
 <header class="topbar" id="topbar">
   <div class="tbin">
-    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">2ad53d6 · 2026-12-16 18:21</span>
+    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">634a225 · 2026-12-16 18:27</span>
     <nav class="layers" id="layers" aria-label="층"></nav>
     <span class="tbcur" id="tbcur"></span>
     <button type="button" id="tbfold" class="tbfold" aria-expanded="true" title="머리 접기 / 펼치기">접기 ▴</button>
@@ -986,7 +986,7 @@ function nodeHtml(n,path,isRoot,rec,rt){
   /* 넘침(대표 261216): 칸이 좁아지면 줄바꿈 · 말줄임(…) · 두 줄까지 — 부품에서 정해 온다 */
   if(n.type==='텍스트'){ var ovf=n['넘침']==='말줄임'?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;':(n['넘침']==='두 줄'?'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;':''); var st=own+ovf; return '<div class="p-글 '+(n['종류']||'본문')+(n['강조']?' 강조':'')+'"'+np+(st?' style="'+st+'"':'')+(n['넘침']&&n['넘침']!=='줄바꿈'?' title="'+escH(n['글']).replace(/"/g,'&quot;')+'"':'')+'>'+escH(n['글'])+'</div>'; }
   /* 그림(대표 261216 — 엔진이 못 그리면 그릴 수 있게): 자산(parts/자산/*.svg — 로고 · google …)을 높이(값 이름)에 맞춰 그린다. 폭은 그림 비율대로, '맞춤 채움'이면 칸 폭을 채움. 자산이 없으면 회색 그림 자리 */
-  if(n.type==='그림'){ var gs=(MODS.assets||{})[n['이름']]||''; if(!gs&&/^(data:image\/|https?:\/\/)/.test(String(n['이름']||''))) gs=String(n['이름']); /* 줄 값 사진(주소)도 그림으로 */ if(/^(data:image\/|https?:\/\/)/.test(gs)) gs='<svg viewBox="0 0 4 3"><image href="'+gs+'" width="4" height="3" preserveAspectRatio="xMidYMid slice"/></svg>'; var _g=0, gh=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)', fill=n['맞춤']==='채움';
+  if(n.type==='그림'){ var gs=(MODS.assets||{})[n['이름']]||''; if(!gs&&/^(data:image\/|https?:\/\/)/.test(String(n['이름']||''))) gs=String(n['이름']); /* 줄 값 사진(주소)도 그림으로 */ if(/^(data:image\/|https?:\/\/)/.test(gs)) gs='<svg viewBox="0 0 4 3"><image href="'+gs+'" width="4" height="3" preserveAspectRatio="xMidYMid slice"/></svg>'; var _g=0, fill=n['맞춤']==='채움', gh=n['크기']?'var(--'+n['크기']+')':(fill?'100%':'var(--아이콘크기-큰)'); /* 채움 + 크기 없음 = 칸(비율 칸)을 가득 */
     if(!gs) return '<span'+np+' style="display:block;'+(fill?'width:100%;':'width:'+gh+';')+'height:'+gh+';background:var(--색-회색-2);border-radius:var(--모서리-작은);flex:'+(fill?'1 1 auto':'none')+';'+own+'"></span>';
     return '<span'+np+' style="display:inline-flex;height:'+gh+';'+(fill?'width:100%;':'')+'flex:none;align-items:center;'+own+'">'+gs.replace('<svg ','<svg height="100%" style="width:'+(fill?'100%':'auto')+';display:block" ')+'</span>'; }
   if(n.type==='아이콘'){ iconSync(); var svg=(MODS.assets||{})[n['이름']]||''; var isz=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)'; return '<span'+np+' style="display:inline-flex;width:'+isz+';height:'+isz+';flex:none;align-items:center;justify-content:center;'+own+'">'+svg.replace('<svg ','<svg width="100%" height="100%" ')+'</span>'; }
@@ -1514,7 +1514,7 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
   var cellVal=function(ctx){ var k=look(ctx,'키'), r=rowAbove(ctx); return r&&k!=null?r[k]:undefined; };
   var optTok=function(ctx,v,part){ var o=look(ctx,'옵션')||{}, c=o[v]||'기본'; var m=part==='바탕'?'바탕':(part==='글자'?'글자':'점');
     if(hasTok('뜻-옵션-'+c+'-'+m)) return '뜻-옵션-'+c+'-'+m; var step={바탕:'2',글자:'7',점:'5'}[m]; if(hasTok('색-'+c+'-'+step)) return '색-'+c+'-'+step; return hasTok('뜻-옵션-기본-'+m)?'뜻-옵션-기본-'+m:(m==='글자'?'뜻-글-본문':'색-회색-2'); };
-  var hoverOnly=function(n){ var b=n.보임; return !!(b&&b.조건==='올림'&&!(b.상태&&vsHas(b.상태))); }; var NP=function(path){ return ED&&path!=null?' data-mp="'+path+'"':''; }; var sub=function(path,i){ return path==null?null:(path===''?'':path+'.')+i; };
+  var hoverOnly=function(n){ var b0=n.보임, b=Array.isArray(b0)?b0.filter(function(x){ return x&&x.조건==='올림'; })[0]:b0; return !!(b&&b.조건==='올림'&&!(b.상태&&vsHas(b.상태))); }; /* 보임 배열 안 '올림'도 */ var NP=function(path){ return ED&&path!=null?' data-mp="'+path+'"':''; }; var sub=function(path,i){ return path==null?null:(path===''?'':path+'.')+i; };
   var M=declMods(), P={}; USERPARTS.forEach(function(u){ P[styleClass(u)]=u; });
   var V=function(x){ return 'var(--'+x+')'; };
   var esc=function(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -1527,6 +1527,8 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     if(b.조건==='보기 상태') return vsHas(b.상태,b.값===undefined||b.값===''?undefined:b.값);
     if(b.조건==='올림') return true;
     if(b.조건==='칸 값 있음'){ var c0=cellVal(ctx); return c0!=null&&c0!==''; }
+    if(b.조건==='값 없음') return !shown({보임:{조건:'값 있음',값:b.값}},ctx); /* 대조 요청: 아님 */
+    if(b.조건==='종류'){ var kd0=look(ctx,'종류'); return [].concat(b.값).indexOf(kd0)>=0; } /* 열 · 줄 종류에 따라 보임 */
     if(b.조건==='값 있음'){ var v=look(ctx,b.값); if(v===undefined&&ctx.over&&(b.값 in ctx.over)) v=ctx.over[b.값]; return v!=null&&v!==''&&!(Array.isArray(v)&&!v.length); } return true; };
   var sizeCss=function(n,pdir){ var s=''; if(n.크기==='채움') s+='flex:1 1 0;'+(pdir==='가로'?'min-width:0;':'min-height:0;')+(pdir==='세로'?'align-self:stretch;':''); if(n.크기==='내용만큼') s+='flex:none;'; if(n.폭) s+='width:'+V(n.폭)+';flex:none;'; if(n.최소높이) s+='min-height:'+V(n.최소높이)+';'; if(n.최대높이) s+='max-height:'+V(n.최대높이)+';overflow:auto;';
     /* 엔진(소스 대조 261216): 칸 차지 = 격자에서 폭 n칸 · 높이 값, 겹침 = 부모 위 네 귀퉁이에 붙임(거리 값), 비율 = 16:9 · 3:4 */
@@ -1550,7 +1552,8 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     var h=nodeHtml(rec.노드,[],true,rec,familyClass(rec.code));
     var sig=''; if(n.동작&&n.동작.종류==='올려 보내기'){ var val=n.동작.고정값!=null&&n.동작.고정값!==''?n.동작.고정값:(n.동작.실을값?look(ctx,n.동작.실을값):''); if(val===undefined&&n.동작.실을값) val=slots[n.동작.실을값]; var wsz=sizeCss(n,pdir), gone=!shown(n,ctx)&&!(((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)); var a2=n['두 번째 동작'], v2=a2&&a2.종류==='올려 보내기'?(a2.고정값!=null&&a2.고정값!==''?a2.고정값:(a2.실을값?look(ctx,a2.실을값):'')):null, dbl=n.동작.언제==='두 번 누름', dg=n.끌기, dgv=dg?(dg.실을값?look(ctx,dg.실을값):(dg.고정값||'')):'';
       /* 엔진(소스 대조 261216): 언제 '두 번 누름' = 두 번 눌러야 신호 · '두 번째 동작' = 둘째 신호(두 번 누름) · '끌기' {이름 · 실을값} = 끌어서 '놓기' 칸에 놓으면 신호(값 = 끈 것→놓은 곳) */
-      sig=' tabindex="0" role="button" '+(dbl?'data-신호2':'data-신호')+'="'+esc(n.동작.이름||'')+'" '+(dbl?'data-값2':'data-값')+'="'+esc(val==null?'':val)+'"'+(a2&&a2.종류==='올려 보내기'?' data-신호2="'+esc(a2.이름||'')+'" data-값2="'+esc(v2==null?'':v2)+'"':'')+(dg&&dg.이름?' data-끌기="'+esc(dg.이름)+'" data-끌기값="'+esc(dgv==null?'':dgv)+'"':'')+' style="cursor:'+(dg?'grab':'pointer')+';'+(wsz?wsz+'display:flex;flex-direction:column;':'')+(gone?'display:none;':'')+'"'; } /* 감싸는 칸도 부품 크기(채움 · 폭)를 따라야 칸이 줄어들지 않음 */
+      sig=(hoverOnly(n)?' class="h-only"':'')+' tabindex="0" role="button" '+(dbl?'data-신호2':'data-신호')+'="'+esc(n.동작.이름||'')+'" '+(dbl?'data-값2':'data-값')+'="'+esc(val==null?'':val)+'"'+(a2&&a2.종류==='올려 보내기'?' data-신호2="'+esc(a2.이름||'')+'" data-값2="'+esc(v2==null?'':v2)+'"':'')+(dg&&dg.이름?' data-끌기="'+esc(dg.이름)+'" data-끌기값="'+esc(dgv==null?'':dgv)+'"':'')+' style="cursor:'+(dg?'grab':'pointer')+';'+(wsz?wsz+'display:flex;flex-direction:column;':'')+(gone?'display:none;':'')+'"'; } /* 감싸는 칸도 부품 크기(채움 · 폭)를 따라야 칸이 줄어들지 않음 */
+    else if(n.끌기&&n.끌기.이름){ var dgv0=n.끌기.실을값?look(ctx,n.끌기.실을값):(n.끌기.고정값||''), wsz0=sizeCss(n,pdir); sig=(hoverOnly(n)?' class="h-only"':'')+' data-끌기="'+esc(n.끌기.이름)+'" data-끌기값="'+esc(dgv0==null?'':dgv0)+'" style="cursor:grab;'+(wsz0?wsz0+'display:flex;flex-direction:column;':'')+'"'; } /* 끌기만 있는 노드(늘림 손잡이 · 열 폭 손잡이) */
     var drop=''; if(n.놓기&&n.놓기.이름){ var dv=n.놓기.실을값?look(ctx,n.놓기.실을값):''; drop=' data-놓기="'+esc(n.놓기.이름)+'" data-놓기값="'+esc(dv==null?'':dv)+'"'; }
     h=h.replace(/^<div class="([^"]*)"/,'<div class="$1'+(hoverOnly(n)?' h-only':'')+(n.안&&n.안.length?' h-row':'')+'" data-부품="'+code+'"'+NP(path)+drop);
     if(extra) h=h.replace(/^(<div[^>]*? style=")([^"]*)"/,function(a,b,c){ return b+c+';'+extra+'"'; });
@@ -1567,7 +1570,7 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     var inner; if(n.반복){ var rows=rowsOf(n,ctx); inner=rows.map(function(row){ return kids(n.안,{row:row,up:ctx,over:ctx.over,states:ctx.states},n.방향||'세로',path); }).join(''); if(!rows.length&&n.상태모양&&n.상태모양['비어 있음']) inner='<div style="padding:var(--간격-묶음) var(--간격-칸여백);font:var(--글자꼴-본문);color:var(--뜻-글-힌트);border-bottom:var(--선-구분)">'+esc(n.상태모양['비어 있음'])+'</div>'; } else inner=kids(n.안,ctx,n.방향||'세로',path);
     return '<div class="h-row'+(hoverOnly(n)?' h-only':'')+'"'+NP(path)+(ED&&!(n.안&&n.안.length)?' data-empty':'')+' style="'+st2+'">'+inner+'</div>'; };
   var m0=M[code]; if(!m0) return '';
-  return '<style>.h-only{visibility:hidden}.h-row:hover>.h-only,.h-row:hover>div>.h-only{visibility:visible}</style><div data-모듈="'+esc(code)+'" style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0">'+draw(Object.assign({},m0.노드,{크기:undefined}),{over:over||{},states:states||[]},'세로',ED?'':null).replace(/^(<div[^>]*? style=")/,'$1flex:1 1 auto;')+'</div>'; }
+  return '<style>.h-only{visibility:hidden}.h-row:hover>.h-only,.h-row:hover>div>.h-only,.h-row:hover>div>div>.h-only,.h-only:focus-within{visibility:visible}</style><div data-모듈="'+esc(code)+'" style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0">'+draw(Object.assign({},m0.노드,{크기:undefined}),{over:over||{},states:states||[]},'세로',ED?'':null).replace(/^(<div[^>]*? style=")/,'$1flex:1 1 auto;')+'</div>'; }
 /* ===== 모듈 편집기 (대표 261216) — 부품을 배치해 모듈을 짓는다. 모듈은 꾸밈 없이 배치 · 간격 · 반복 · 자리(고정/명세) · 동작만 정한다.
    저장: 파일 모듈(modules/틀-모듈.json)은 바탕, 고친 것 · 새 모듈은 이 브라우저(hada-user-modules-v2). 틀 편집기의 "넣을 것"에도 바로 나온다 */
 var UMKEY='hada-user-modules-v2';
