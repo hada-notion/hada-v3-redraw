@@ -411,6 +411,7 @@ function setVal(g,k,v){
 function isChanged(g,k){ return !!((over[g] && k in over[g]) || (ren[g] && k in ren[g])); }
 
 function iconSvg(inner){ if(!ICON_OK.test(String(inner||''))) return ''; return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+String(inner||'')+'</svg>'; }
+var SERVER={}; try{ (((DATA['아이콘']||{})['아이콘']||{})['_서버이름']||[]).forEach(function(k){ SERVER[k]=1; }); }catch(e){}
 var ICON_OK=/^\s*(<(path|circle|line|polyline|polygon|rect|ellipse)\b[^<>]*\/>\s*)+$/;
 /* 아이콘 값을 바꿨으면 모듈 · 부품 그림이 쓰는 그림 모음도 같이 바꾼다 */
 function iconSync(){ if(!MODS||!MODS.assets) return; var keys={}; Object.keys((DATA['아이콘']||{})['아이콘']||{}).forEach(function(k){ if(k[0]!=='_') keys[k]=1; }); Object.keys(over['아이콘']||{}).forEach(function(k){ keys[k]=1; }); Object.keys(keys).forEach(function(k){ var v=eff('아이콘',k); if(typeof v==='string') MODS.assets[k]=iconSvg(v); }); }
@@ -473,6 +474,7 @@ function renderRow(g,k){
   var nm=el('div','nm');
   var cur=nameOf(g,k), pf=PREFIX[g], fixed=(pf && cur.indexOf(pf)===0);
   var ni=el('input','w'); ni.type='text'; ni.value=fixed?cur.slice(pf.length):cur; ni.setAttribute('aria-label','이름 '+k); ni.style.fontWeight='600'; ni.title='이름을 바꿀 수 있습니다(엔터 또는 칸 밖을 누르면 적용)';
+  if(g==='아이콘'&&SERVER[k]){ ni.disabled=true; ni.title='서버가 쓰는 이름이라 바꿀 수 없습니다'; }
   ni.onchange=function(){ var er=renameVal(g,k,ni.value,fixed); if(er){ toast(er); var c2=nameOf(g,k); ni.value=fixed?c2.slice(pf.length):c2; return; } toast('이름을 바꿨습니다: '+nameOf(g,k)); render(); };
   if(fixed){ var wrap=el('div'); wrap.style.display='flex'; wrap.style.alignItems='center'; wrap.style.gap='2px'; var pl=el('span','val',pf); pl.style.flex='none'; pl.title='이 종류의 앞 글자는 고정입니다'; wrap.appendChild(pl); wrap.appendChild(ni); nm.appendChild(wrap); }
   else { nm.appendChild(ni); if(pf) nm.appendChild(el('span','use','규칙 밖 이름(옛 이름)')); }
@@ -557,7 +559,7 @@ function listGrid(g,keys){
   var box=el('div','panel hues fl'); var pf=PREFIX[g]||'';
   keys.forEach(function(k){
     var row=el('div','frow'); var lab=el('span','hn'); lab.style.fontSize='11.5px'; lab.style.overflowWrap='anywhere';
-    var nm=nameOf(g,k); lab.textContent=(pf && nm.indexOf(pf)===0)?nm.slice(pf.length):nm; row.appendChild(lab);
+    var nm=nameOf(g,k); lab.textContent=((pf && nm.indexOf(pf)===0)?nm.slice(pf.length):nm)+((g==='아이콘'&&SERVER[k])?' · 서버':''); row.appendChild(lab);
     row.appendChild(tileFor(g,k,true)); box.appendChild(row);
   });
   return box;
@@ -625,6 +627,7 @@ function renderBody(keepFocus){
     Object.keys(over[g]||{}).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
     else if(g==='색'){ rows=colorGrid(keys); }
+    else if(g==='아이콘'){ keys.sort(function(a,b){ return (SERVER[b]?1:0)-(SERVER[a]?1:0); }); rows=listGrid(g,keys); }
     else if(g==='투명'){ rows=alphaGrid(keys); }
     else if(g==='글자꼴'){ rows=fontGrid(keys); }
     else { rows=listGrid(g,keys); }
