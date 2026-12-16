@@ -43,6 +43,7 @@ const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
 const mods = {
   css: readAll(path.join(root, 'parts'), '.css').join('\n') + '\n' + readAll(modDir, '.css').join('\n'),
   js: rd(path.join(modDir, '모듈.js')),
+  meta: fs.existsSync(path.join(modDir, '모듈.json')) ? JSON.parse(rd(path.join(modDir, '모듈.json'))) : {},
   data: fs.existsSync(path.join(modDir, '화면.json')) ? JSON.parse(rd(path.join(modDir, '화면.json'))) : {},
   assets,
   table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(rd(path.join(root, 'modules', '정리-입구.json'))) : null

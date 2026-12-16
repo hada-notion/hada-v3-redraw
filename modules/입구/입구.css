@@ -24,3 +24,4 @@
 .m-환영 .p-통계상자{margin-top:var(--간격-틀)}
 .m-사진판 .p-세부설명{color:var(--뜻-강조-위글자)}
 .m-사진판 .m-로고{color:var(--뜻-강조-위글자)}
+.m-로그인{display:flex;flex-direction:column;align-items:center;gap:var(--간격-틀)}
