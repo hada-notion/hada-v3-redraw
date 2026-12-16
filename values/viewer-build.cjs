@@ -25,7 +25,10 @@ function scan(d) {
 }
 ['parts', 'modules', 'views', 'menus', 'shell'].forEach(d => scan(path.join(root, d)));
 const usageJson = JSON.stringify(usage).replace(/</g, '\\u003c');
+// 틀 층 보기용: 옛 화면에서 떼어 온 틀 모양(shell/old-frame-snapshot.json)이 있으면 같이 싣는다
+const frameFile = path.join(root, 'shell', 'old-frame-snapshot.json');
+const frameJson = fs.existsSync(frameFile) ? JSON.stringify(JSON.parse(fs.readFileSync(frameFile, 'utf8'))).replace(/</g, '\\u003c') : 'null';
 const tpl = fs.readFileSync(path.join(dir, 'viewer.tpl.html'), 'utf8');
-fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson));
+fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson));
 console.log('사용처 찾은 이름', Object.keys(usage).length + '개');
 console.log('만듦:', out, Math.round(fs.statSync(out).size / 1024) + 'KB');
