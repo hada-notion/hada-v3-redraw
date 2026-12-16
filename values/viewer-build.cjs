@@ -52,6 +52,7 @@ const mods = {
   assets,
   parts: fs.existsSync(path.join(root, 'parts', '부품.json')) ? JSON.parse(rd(path.join(root, 'parts', '부품.json'))) : null,
   seeds: fs.existsSync(path.join(root, 'parts', '견본부품.json')) ? JSON.parse(rd(path.join(root, 'parts', '견본부품.json'))) : null,
+  frameMods: fs.existsSync(path.join(root, 'modules', '틀-모듈.json')) ? JSON.parse(rd(path.join(root, 'modules', '틀-모듈.json'))) : null,
   table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(rd(path.join(root, 'modules', '정리-입구.json'))) : null
 };
 const modsJson = JSON.stringify(mods).replace(/</g, '\\u003c');
