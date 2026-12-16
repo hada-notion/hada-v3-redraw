@@ -217,7 +217,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 
 <header class="topbar" id="topbar">
   <div class="tbin">
-    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">ec52742 · 2026-12-16 12:57</span>
+    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">4dbca45 · 2026-12-16 13:01</span>
     <nav class="layers" id="layers" aria-label="층"></nav>
     <span class="tbcur" id="tbcur"></span>
     <button type="button" id="tbfold" class="tbfold" aria-expanded="true" title="머리 접기 / 펼치기">접기 ▴</button>
@@ -804,9 +804,11 @@ function keyOf(x){ var c=[].filter.call(x.classList||[],function(q){return /^[pm
 var PARTMAP=null;
 function partByClass(c){ if(!PARTMAP){ PARTMAP={}; if(MODS&&MODS.parts) Object.keys(MODS.parts).forEach(function(k){ (MODS.parts[k]['변형']||[]).concat(MODS.parts[k]['조립']?[{html:MODS.parts[k]['조립']['템플릿']}]:[]).forEach(function(v){ var m=/class="(p-[^"\s]+)/.exec(v['html']||''); if(m&&!PARTMAP[m[1]]) PARTMAP[m[1]]={key:k,code:MODS.parts[k]['코드']||'',name:MODS.parts[k]['이름']||k}; }); }); } return PARTMAP[c]||null; }
 function codeName(code,name){ return (code?code+' ':'')+name; }
+/* 캔버스를 확대하면(CSS zoom) 화면 좌표를 그 안의 좌표로 나눠서 겹침 표시를 맞춘다 */
+function zf(x){ var w=x&&x.offsetWidth; return w?(x.getBoundingClientRect().width/w)||1:1; }
 function layerOverlay(host,kind){
   var mv=host.querySelector('.mv'); if(!mv) return; host.style.position='relative';
-  var hb=host.getBoundingClientRect(), layer=el('div','layov'); layer.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:4';
+  var hz=zf(host), hb=host.getBoundingClientRect(), layer=el('div','layov'); layer.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:4';
   var pc=function(x){ return [].filter.call(x.classList||[],function(q){return /^[pm]-/.test(q);})[0]; };
   var within=function(x,test){ var a=x.parentElement; while(a&&a!==mv){ if(test(a)) return true; a=a.parentElement; } return false; };
   [].slice.call(mv.querySelectorAll('*')).forEach(function(x){
@@ -822,7 +824,7 @@ function layerOverlay(host,kind){
     var r=x.getBoundingClientRect(); if(r.width<2||r.height<2) return;
     if(type==='배치'){ var cs=getComputedStyle(x); if(/flex|grid/.test(cs.display)){ var dirv=(cs.display.indexOf('grid')>=0)?'격자':(cs.flexDirection==='column'?'세로':'가로'); label+=' · '+dirv+(parseFloat(cs.rowGap)?' · 간격 '+Math.round(parseFloat(cs.rowGap))+'px':''); } }
     var b=el('div'); var col=type==='부품'?'#2F54A8':(type==='모듈'?'#0F7B53':'#8A8A82');
-    b.style.cssText='position:absolute;box-sizing:border-box;left:'+(r.left-hb.left)+'px;top:'+(r.top-hb.top)+'px;width:'+r.width+'px;height:'+r.height+'px;border:'+(type==='배치'?'1px dashed ':'1.5px solid ')+col+';background:'+(type==='배치'?'transparent':col+'14');
+    b.style.cssText='position:absolute;box-sizing:border-box;left:'+(r.left-hb.left)/hz+'px;top:'+(r.top-hb.top)/hz+'px;width:'+r.width/hz+'px;height:'+r.height/hz+'px;border:'+(type==='배치'?'1px dashed ':'1.5px solid ')+col+';background:'+(type==='배치'?'transparent':col+'14');
     var t=el('span',null,label); t.style.cssText='position:absolute;left:0;top:0;background:'+col+';color:#fff;font:10px/14px sans-serif;padding:0 4px;white-space:nowrap;border-radius:0 0 3px 0;max-width:100%;overflow:hidden';
     b.appendChild(t); layer.appendChild(b);
   });
@@ -1093,7 +1095,7 @@ function modulesView(){
   var PROPS=[['모서리','border-radius','모서리-']];
   function partOf(t){ var e=t; while(e&&e.nodeType===1&&!(e.classList&&e.classList.contains('mv'))){ var c=keyOf(e); if(c) return {el:e,cls:c}; e=e.parentNode; } return null; }
   function modOfEl(e){ var m=e.closest('[data-모듈]'); return isP?'부품':(m?m.getAttribute('data-모듈'):cm); }
-  function place(o,e,sc){ var r=e.getBoundingClientRect(), b=sc.getBoundingClientRect(); o.style.left=(r.left-b.left+sc.scrollLeft)+'px'; o.style.top=(r.top-b.top)+'px'; o.style.width=r.width+'px'; o.style.height=r.height+'px'; o.style.display='block'; return r; }
+  function place(o,e,sc){ var r=e.getBoundingClientRect(), b=sc.getBoundingClientRect(), z=zf(sc); o.style.left=((r.left-b.left)/z+sc.scrollLeft)+'px'; o.style.top=((r.top-b.top)/z)+'px'; o.style.width=(r.width/z)+'px'; o.style.height=(r.height/z)+'px'; o.style.display='block'; return r; }
   function friendly(c){ var b0=c.split('.')[0], md=c.split('.').slice(1).join(' '); var pb=/^p-/.test(b0)?partByClass(b0):null; if(pb) return pb.code+' '+pb.name+(md?' · '+md:' · '+b0.slice(2)); return c.replace(/^p-/,'부품 · ').replace(/^m-/,'배치 칸 · '); }
   function tokenOf(e,prop){ var host=stage.querySelector('.mvhost'); var st=host&&host.querySelector('style'); var cur=null; if(!st||!st.sheet) return null; [].forEach.call(st.sheet.cssRules,function(r){ if(!r.selectorText||!r.style) return; var hit=false; try{ hit=e.matches(r.selectorText); }catch(x){ hit=r.selectorText.split(',').some(function(q){ try{ return e.matches(q.trim()); }catch(y){ return false; } }); } if(!hit) return; var v=r.style.getPropertyValue(prop); if(!v){ var mm=new RegExp('(?:^|;|\\s)'+prop+'\\s*:\\s*([^;]+)').exec(r.style.cssText); v=mm?mm[1]:''; } if(v) cur=v; }); if(!cur) return null; var m=/var\(--([^),\s]+)/.exec(cur); return m?m[1]:cur; }
   function optionsFor(prefix){ var tm=tokenMap(), names=[]; Object.keys(tm).forEach(function(k){ var n=k.slice(2); if(prefix==='뜻-글'){ if(n.indexOf('뜻-')===0||n.indexOf('색-')===0) names.push(n); } else if(prefix==='색'){ if(n.indexOf('뜻-')===0||n.indexOf('색-')===0) names.push(n); } else if(prefix==='폭'){ if(/폭/.test(n)) names.push(n); } else if(n.indexOf(prefix)===0) names.push(n); }); return names; }
@@ -1186,8 +1188,8 @@ function modulesView(){
       var walk=function(x,path,depth){ var kids=[].slice.call(x.children); kids.forEach(function(c,i){ if(i>0) row('↕ 여백 · '+gapOf(x,path),{kind:'gap',parent:path,at:i},true,depth+1); var cp=path.concat([i]); var nd=r1&&nodeAt(r1,cp); row((nd?nodeLabel(nd):'· '+pLabel(c)),{kind:'el',path:cp},false,depth+1); if(r1&&nd&&nd.type==='박스') walk(c,cp,depth+1); }); };
       row('▤ '+(r1?P1['코드']+'-'+r1.style:codeName(P1['코드'],P1['이름']||cm))+' (박스)',{kind:'el',path:[]},false,0);
       walk(R,[],0); if(!R.children.length) elP.appendChild(el('div','pv-note','안에 요소가 없습니다. 위 박스를 우클릭해서 추가하세요.')); };
-    var partOverlay=function(){ var bxh=stage.querySelector('.mvhost'); if(!bxh) return; [].forEach.call(bxh.querySelectorAll('.psel'),function(o){ o.remove(); }); [].forEach.call(bxh.querySelectorAll('[data-np]'),function(x){ x.style.opacity=''; }); var R=pRoot(); if(!R||!elSel) return; var hb=bxh.getBoundingClientRect(); bxh.style.position='relative';
-      var mk=function(r,col,rad,fill){ var g=fill?0:4; var o=el('div','psel'); o.style.cssText='position:absolute;pointer-events:none;box-sizing:border-box;z-index:6;left:'+(r.left-hb.left-g)+'px;top:'+(r.top-hb.top-g)+'px;width:'+(r.width+g*2)+'px;height:'+(r.height+g*2)+'px;border:1.5px '+(fill?'solid ':'dashed ')+col+';border-radius:'+(fill?'0':(parseFloat(rad)>=0&&rad!=='0px'?'calc('+rad+' + '+g+'px)':'0'))+(fill?';background:'+col+'22':''); bxh.appendChild(o); };
+    var partOverlay=function(){ var bxh=stage.querySelector('.mvhost'); if(!bxh) return; [].forEach.call(bxh.querySelectorAll('.psel'),function(o){ o.remove(); }); [].forEach.call(bxh.querySelectorAll('[data-np]'),function(x){ x.style.opacity=''; }); var R=pRoot(); if(!R||!elSel) return; var hb=bxh.getBoundingClientRect(), hz=zf(bxh); bxh.style.position='relative';
+      var mk=function(r,col,rad,fill){ var g=fill?0:4; var o=el('div','psel'); o.style.cssText='position:absolute;pointer-events:none;box-sizing:border-box;z-index:6;left:'+((r.left-hb.left)/hz-g)+'px;top:'+((r.top-hb.top)/hz-g)+'px;width:'+(r.width/hz+g*2)+'px;height:'+(r.height/hz+g*2)+'px;border:1.5px '+(fill?'solid ':'dashed ')+col+';border-radius:'+(fill?'0':(parseFloat(rad)>=0&&rad!=='0px'?'calc('+rad+' + '+g+'px)':'0'))+(fill?';background:'+col+'22':''); bxh.appendChild(o); };
       /* 선택한 것만 또렷하게, 나머지는 연하게 */
       var dimAll=function(keep){ [].forEach.call(R.querySelectorAll('[data-np]'),function(x){ if(keep&&(keep===x||keep.contains(x)||x.contains(keep))) return; x.style.opacity='.3'; }); };
       if(elSel.kind==='el'){ var n=pNode(elSel.path); if(n){ if(elSel.path.length) dimAll(n); mk(n.getBoundingClientRect(),'#2F54A8',getComputedStyle(n).borderRadius,false); } }
@@ -1226,6 +1228,10 @@ function modulesView(){
   ctl.className=''; ctl.style.cssText='position:sticky;bottom:12px;align-self:center;display:flex;flex-wrap:nowrap;white-space:nowrap;gap:8px;align-items:center;padding:6px 14px;background:var(--ui-panel);border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.18);margin-top:auto;z-index:6';
   var padb=el('div'); padb.style.height='48px'; padb.style.flex='none';
   cvs.appendChild(tb); cvs.appendChild(stage); cvs.appendChild(padb); cvs.appendChild(ctl);
+  /* Ctrl(맥은 ⌘) + 휠 = 캔버스만 확대 · 축소(브라우저 전체 확대는 막음). 확대 비율 단추를 누르면 100%로 */
+  var Z=1, zb=tbtn('100%','캔버스 확대 비율 — Ctrl+휠로 바꾸고, 누르면 100%로',function(){ setZ(1); }); zb.style.minWidth='56px'; tb.insertBefore(zb,tb.children[1]);
+  var setZ=function(z){ Z=Math.max(.25,Math.min(4,Math.round(z*100)/100)); stage.style.zoom=String(Z); zb.textContent=Math.round(Z*100)+'%'; };
+  cvs.addEventListener('wheel',function(e){ if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); setZ(Z*Math.pow(1.0015,-e.deltaY)); },{passive:false});
   if(isP){
     /* 1단계 화면 틀: 왼쪽 = 부품 목록 + 레이어, 가운데 = 캔버스, 오른쪽 = 속성 · 코드 · 보조 탭 */
     var leftP=el('div'); leftP.style.cssText='display:flex;flex-direction:column;gap:12px;padding:12px;overflow:auto;border-right:1px solid var(--ui-line);min-width:0';
