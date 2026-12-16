@@ -46,11 +46,14 @@ function layoutInPage(arg) {
   const HIDE = 'visibility:hidden;height:0;min-height:0;overflow:hidden;padding-top:0;padding-bottom:0;';
   const H = { '왼쪽': 'flex-start', '가운데': 'center', '오른쪽': 'flex-end', '양끝': 'space-between' }, VV = { '위': 'flex-start', '가운데': 'center', '아래': 'flex-end' };
   // 줄 값 찾기(안쪽 줄 → 바깥 줄)
-  const look = (ctx, k) => { for (let c = ctx; c; c = c.up) if (c.row && k in c.row) return c.row[k]; return undefined; };
+  const look = (ctx, k) => {
+    if (k === '칸 id') { let col = null, dat = null; for (let c = ctx; c; c = c.up) { if (c.row && c.row.키 !== undefined && !col) col = c.row; else if (c.row && col) { dat = c.row; break; } } return col && dat ? dat.id + '.' + col.키 : undefined; }   // 칸 id = 줄 id.열 키(엔진이 이어 줌)
+    for (let c = ctx; c; c = c.up) if (c.row && k in c.row) return c.row[k]; return undefined; };
   const rowsOf = (n, ctx) => { const r = n.반복; let rows = ctx.over && r.자리 in ctx.over ? ctx.over[r.자리] : (r.예시 != null ? r.예시 : look(ctx, r.자리)); rows = rows || [];
     if (r.최대) rows = rows.slice(0, r.최대);
     return rows.map(x => { if (x && typeof x === 'object' && !Array.isArray(x)) return x; const a = Array.isArray(x) ? x : [x]; const o = {}; (r.칸 || []).forEach((k, i) => o[k] = a[i]); return o; }); };
   const shown = (n, ctx) => { const b = n.보임; if (!b) return true;
+    if (b.조건 === '올림') return !!(b.상태 && (ctx.states || []).includes(b.상태));
     if (b.조건 === '상태') return [].concat(b.값).some(x => (ctx.states || []).includes(x) || look(ctx, '상태') === x);
     if (b.조건 === '값 있음') { let v = look(ctx, b.값); if (v === undefined && ctx.over && b.값 in ctx.over) v = ctx.over[b.값]; if (v === undefined && n.자리 && n.자리[b.값]) v = n.자리[b.값].예시; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }
     return true; };
@@ -76,12 +79,18 @@ function layoutInPage(arg) {
       if (x.값 && x.값.받음) Object.entries(x.값.받음).forEach(([prop, sl]) => { if (sl in slots) x.값[prop] = slots[sl]; });
       (x.안 || []).forEach(c => w(c, false)); };
     w(node, true); return rootExtra; };
+  const fw = (n, ctx) => n.폭 === '@열' ? Object.assign({}, n, { 폭: look(ctx, '폭') || '열폭-기본' }) : n;   // 열 폭(@열) = 열 선언의 폭
   function part(n, ctx, pdir) {
-    let code = n.코드; if (n.고름코드 && look(ctx, '상태') === '고름') code = n.고름코드;
+    n = fw(n, ctx);
+    let code = n.코드; { const ck = look(ctx, '종류'); if (n.종류별 && ck in n.종류별) code = n.종류별[ck]; }   // 종류별 = 열 종류에 따라 칸 부품
+    if (n.고름코드 && (look(ctx, '상태') === '고름' || (n.고름조건 && ctx.sel && (ctx.sel[n.고름조건.상태] || []).map(String).includes(String(look(ctx, n.고름조건.칸)))))) code = n.고름코드;
     const rec0 = P[code]; if (!rec0) { warn.push('부품 없음 ' + code); return '<div style="border:1px dashed red">' + esc(code) + '</div>'; }
     const rec = JSON.parse(JSON.stringify(rec0));
     const slots = {};
-    Object.entries(n.자리 || {}).forEach(([k, s]) => { let v = s.출처 === '목록 항목' && s.칸 ? look(ctx, s.칸) : undefined; if (v === undefined) v = s.예시; if (v !== undefined) slots[k] = v; });
+    // 칸 값 = 줄 자료에서 이 열(키)의 값(열 반복 줄 = '키'가 든 줄, 줄 자료 = 그 바깥 줄). 여럿이면 자리 이름(또는 칸)으로 꺼냄
+    const cellOf = () => { let col = null, dat = null; for (let c = ctx; c; c = c.up) { if (c.row && c.row.키 !== undefined && !col) col = c.row; else if (c.row && col && !dat) { dat = c.row; break; } } if (!col || !dat) return undefined; const cv = dat[col.키]; const op = (col.옵션 || {})[cv]; return { cv, op }; };
+    Object.entries(n.자리 || {}).forEach(([k, s]) => { let v = s.출처 === '목록 항목' && s.칸 ? look(ctx, s.칸) : undefined;
+      if (v === undefined && s.출처 === '칸 값') { const q = cellOf(); if (q) { let cv = q.cv; if (cv && typeof cv === 'object' && !Array.isArray(cv)) cv = cv[s.칸 || k]; else if (Array.isArray(cv)) cv = cv[0]; if (s.변환 === '옵션 바탕') v = q.op && q.op.바탕; else if (s.변환 === '옵션 글자') v = q.op && q.op.글자; else if (s.변환 === '옵션 점') v = q.op && q.op.점; else if (s.칸 && s.칸 !== k && q.cv && typeof q.cv === 'object') v = q.cv[s.칸]; else v = cv == null ? undefined : String(cv); } } if (v === undefined) v = s.예시; if (v !== undefined) slots[k] = v; });
     fill(rec.노드, slots);
     let extra = '';
     if (rec.값 && rec.값.받음) { const o = {}; Object.entries(rec.값.받음).forEach(([prop, sl]) => { if (sl in slots) o[prop] = slots[sl]; }); if (Object.keys(o).length) extra = R.boxDecls(o); }
@@ -102,18 +111,19 @@ function layoutInPage(arg) {
     if (n.type === '부품') return part(n, ctx, pdir);
     if (n.type === '모듈') {
       const m = M[n.코드]; if (!m) { warn.push('모듈 없음 ' + n.코드); return ''; }
-      const c2 = Object.assign({}, ctx, { over: Object.assign({}, ctx.over || {}, n.예시 || {}), states: (ctx.states || []).concat(n.상태 || []) });
+      const c2 = Object.assign({}, ctx, { sel: Object.assign({}, ctx.sel || {}, n.선택 || {}), over: Object.assign({}, ctx.over || {}, n.예시 || {}), states: (ctx.states || []).concat(n.상태 || []) });
       let st = sizeCss(n, pdir) + 'display:flex;flex-direction:column;';
       if (!shown(n, ctx)) st += 'display:none;';
       return '<div data-모듈="' + n.코드 + '" style="' + st + '">' + draw(m.노드, c2, '세로').replace(/^<div /, '<div data-모듈뿌리 ') + '</div>';
     }
+    n = fw(n, ctx);
     // 묶음 (상태 '좁음'이면 노드의 "좁음" 모양으로 — 방향 · 간격 · 열)
     let st = boxCss((ctx.states || []).includes('좁음') && n.좁음 ? Object.assign({}, n, n.좁음) : n) + sizeCss(n, pdir);
     if (!shown(n, ctx)) st += (pdir === '가로' || n.폭) && n.보임.조건 !== '값 있음' ? HIDE : 'display:none;';
     let inner;
     if (n.반복) {
       const rows = rowsOf(n, ctx);
-      inner = rows.map(row => kids(n.안, { row, up: ctx, over: ctx.over, states: ctx.states }, n.방향 || '세로')).join('');
+      inner = rows.map(row => kids(n.안, { row, up: ctx, over: ctx.over, states: ctx.states, sel: ctx.sel }, n.방향 || '세로')).join('');
       if (!rows.length && n.상태모양 && n.상태모양['비어 있음']) inner = '';
     } else inner = kids(n.안, ctx, n.방향 || '세로');
     return '<div data-묶음' + (n.반복 ? '="반복:' + esc(n.반복.자리) + '"' : '') + ' style="' + st + '">' + inner + '</div>';
