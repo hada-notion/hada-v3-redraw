@@ -50,6 +50,18 @@ button.primary{background:var(--ui-accent);color:#fff;border-color:var(--ui-acce
 .pv-st i{width:6px;height:6px;border-radius:50%;display:inline-block}
 .pv-hr{border:0;border-top:var(--선-구분);margin:0}
 /* 탭 */
+.layers{display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:12px;align-self:flex-start}
+.layers button{border:0;background:none;padding:7px 16px;border-radius:8px;color:var(--ui-sub);font-weight:600}
+.layers button[aria-current="page"]{background:var(--ui-accent);color:#fff}
+:root[data-theme="dark"] .layers button[aria-current="page"]{color:#101216}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .layers button[aria-current="page"]{color:#101216}}
+.layers .sep{width:1px;background:var(--ui-line);margin:4px 6px}
+.layers .st{font-size:11px;font-weight:400;margin-left:4px;opacity:.8}
+.lp{display:flex;flex-direction:column;gap:14px;max-width:760px}
+.lp h2{font-size:20px;margin:0}
+.lp dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:0}
+.lp dt{color:var(--ui-sub);font-size:12.5px}
+.lp dd{margin:0}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--ui-line)}
 .tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--ui-sub)}
 .tab[aria-selected="true"]{color:var(--ui-fg);border-bottom-color:var(--ui-accent);font-weight:600}
@@ -148,7 +160,8 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-<div class="wrap">
+<div class="wrap" style="padding-bottom:0"><nav class="layers" id="layers" aria-label="층"></nav></div>
+<div class="wrap" id="L-값">
   <div class="top">
     <div>
       <h1>값 관리</h1>
@@ -188,6 +201,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
     <textarea id="exportText" readonly></textarea>
   </section>
 </div>
+<div class="wrap" id="L-other" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="값 고치기"></aside>
 <div class="toast" id="toast" role="status"></div>
 
@@ -599,7 +613,36 @@ document.getElementById('resetAll').onclick=function(){
   if(this.dataset.sure!=='1'){ this.dataset.sure='1'; this.textContent='정말 되돌리기'; var b=this; setTimeout(function(){ b.dataset.sure=''; b.textContent='모두 되돌리기'; },2500); return; }
   over={}; ren={}; save(); this.dataset.sure=''; this.textContent='모두 되돌리기'; applyPreview(); render(); toast('모두 기본값으로 되돌렸습니다');
 };
-window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice(1); if(TABS.some(function(t){return t.id===h;}) && h!==cur){ cur=h; render(); } });
-collectUses(); applyPreview(); render();
+window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice(1); if(h.indexOf('L-')===0){ var id=decodeURIComponent(h.slice(2)); if(LAYERS.some(function(l){return l.id===id;})){ curLayer=id; renderLayers(); showLayer(); } return; } if(TABS.some(function(t){return t.id===h;}) && h!==cur){ cur=h; if(curLayer!=='값'){ curLayer='값'; renderLayers(); showLayer(); } render(); } });
+
+/* 맨 위 층 이동: 값 · 모듈 · 보기 · 메뉴 · 틀 (값 말고는 아직 비어 있어서 자리와 설명만 둔다) */
+var LAYERS=[
+ {id:'값',st:'완료',body:null},
+ {id:'모듈',st:'비어 있음',what:'도구와 창 같은 동작 한 덩어리 — 빠른 거름, 추가 자리, 보조창 열기, 머리 줄, 단 3택 등.',uses:'부품 · 값(이름만)',dir:'modules/',next:'첫 모듈 = 빠른 거름. 필터 창에서 속성을 칩으로 고정(최대 3).'},
+ {id:'보기',st:'비어 있음',what:'데이터를 보여 주는 방식 — 표, 목록, 카드(갤러리), 캘린더, 피드.',uses:'모듈 · 부품 · 값(이름만)',dir:'views/',next:'모듈이 몇 개 만들어진 뒤에 시작.'},
+ {id:'메뉴',st:'비어 있음',what:'메뉴마다 어떤 보기와 모듈을 쓸지 이름으로 고르는 선언(spec). 직접 그리지 않는다.',uses:'보기 · 모듈 이름',dir:'menus/',next:'보기가 만들어진 뒤에 시작.'},
+ {id:'틀',st:'비어 있음',what:'사이드바, 상단 바, 제목 줄, 탭 줄, 도구 줄, 본문, 보조창 구역의 선언과 그 구역을 그리는 틀. 위치·순서·크기를 데이터로 두고, 레이아웃 편집기가 그 데이터를 고친다.',uses:'값(이름만). 모듈은 이름으로 나중에 끼움',dir:'shell/',next:'구역 선언 + 빈 구역 틀을 먼저 만든다(틀 크기 값도 이때 값 층에 추가).'},
+ {id:'작업판',st:'정해야 함',what:'(추정) 대표님이 값과 틀을 고치고 눈으로 보는 판. 고친 것이 바로 보이는 곳.',next:'작업판 · 시험판 · 납품판의 뜻과 오가는 방법을 대표님께 확인한 뒤에 만든다.',stage:true},
+ {id:'시험판',st:'정해야 함',what:'(추정) 확정하기 전에 실제 화면에서 시험하는 판.',next:'위와 같음.',stage:true},
+ {id:'납품판',st:'정해야 함',what:'(추정) 학원에 내보내는 확정된 판.',next:'위와 같음.',stage:true}
+];
+var curLayer=(location.hash.indexOf('#L-')===0)?decodeURIComponent(location.hash.slice(3)):'값';
+if(!LAYERS.some(function(l){return l.id===curLayer;})) curLayer='값';
+function renderLayers(){
+  var nav=document.getElementById('layers'); nav.textContent='';
+  LAYERS.forEach(function(l,i){ if(l.stage && !LAYERS[i-1].stage){ nav.appendChild(el('span','sep')); } var b=el('button',null,l.id); b.type='button'; if(l.id===curLayer) b.setAttribute('aria-current','page'); var s=el('span','st',l.st); b.appendChild(s);
+    b.onclick=function(){ curLayer=l.id; try{ location.hash = l.id==='값' ? (cur||'') : 'L-'+l.id; }catch(e){} renderLayers(); showLayer(); }; nav.appendChild(b); });
+}
+function showLayer(){
+  var isV=(curLayer==='값'); document.getElementById('L-값').hidden=!isV; var o=document.getElementById('L-other'); o.hidden=isV;
+  if(!isV){ document.body.classList.remove('dopen'); document.getElementById('drawer').hidden=true;
+    var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent='';
+    var box=el('div','lp'); box.appendChild(el('h2',null,l.stage?l.id:l.id+' 층'));
+    var dl=el('dl'); [['하는 일',l.what],['쓰는 것',l.uses],['폴더',l.dir],['상태',l.st],['다음',l.next]].forEach(function(r){ if(!r[1]) return; dl.appendChild(el('dt',null,r[0])); dl.appendChild(el('dd',null,r[1])); }); box.appendChild(dl);
+    box.appendChild(el('div','pv-note',l.stage?'판 이름은 층이 아니라 단계입니다(고치는 판 → 시험하는 판 → 내보내는 판). 아직 뜻이 확정되지 않았습니다.':'층 순서: 값 → 부품 → 모듈 → 보기 → 메뉴 → 틀. 위 층은 아래 층만 불러 쓰고, 값 아닌 층은 직접 쓴 색 · px · 글자 크기가 없어야 합니다.'));
+    o.appendChild(box);
+  } else { renderDrawer(); }
+}
+collectUses(); applyPreview(); renderLayers(); render(); showLayer();
 })();
 </script>
