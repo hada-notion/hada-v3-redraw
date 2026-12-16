@@ -1558,9 +1558,9 @@ function meCss(){ if(document.getElementById('me-css')) return; var s=document.c
   '.me-h{font-weight:600;font-size:13.5px;margin:12px 0 8px;padding-top:10px;border-top:1px solid var(--ui-line)}',
   '.me-ent{display:flex;gap:4px;align-items:center}','.me-ent>button:first-child{flex:1;text-align:left;padding:7px 10px;border-radius:8px;border:0;background:none}','.me-ent>button:first-child:hover{background:var(--ui-code)}','.me-ent>button:last-child{border:0;background:none;color:var(--ui-sub);font-size:12px}','.me-sec{border-top:1px solid var(--ui-line);padding:8px 0 4px;margin-top:6px}','.me-sec>summary{list-style:none;cursor:pointer;font-weight:600;font-size:13.5px;display:flex;align-items:center;margin-bottom:8px}','.me-sec>summary::-webkit-details-marker{display:none}','.me-sec>summary::after{content:"▾";margin-left:auto;color:var(--ui-sub);font-size:11px}','.me-sec:not([open])>summary::after{content:"▸"}','.me-sec:not([open])>summary{margin-bottom:0}',
   '.me-stage{background:var(--ui-stage);position:relative;overflow:auto;display:flex;flex-direction:column}',
-  '.me-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--ui-line);background:var(--ui-panel)}',
+  '.me-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--ui-line);background:var(--ui-stage)}',
   '.me-cv{flex:1;display:grid;place-items:safe center;padding:40px 24px;overflow:auto}',
-  '.me-foot{font-size:11.5px;color:var(--ui-sub);padding:6px 12px;border-top:1px solid var(--ui-line);background:var(--ui-panel)}'].join('\n'); document.head.appendChild(s); }
+  '.me-foot{font-size:11.5px;color:var(--ui-sub);padding:6px 12px;border-top:1px solid var(--ui-line);background:var(--ui-stage)}'].join('\n'); document.head.appendChild(s); }
 function moduleEditor(){
   meCss(); document.body.classList.add('fitv');
   var w=el('div','fwrap'); var MD=declMods(); var G=mGroups(); var gk=Object.keys(G).sort();
@@ -1610,11 +1610,12 @@ function moduleEditor(){
   var WD={좁음:Number(eff('폭','칸폭-좁은-끝'))||480,보통:Number(eff('폭','칸폭-보통-끝'))||960,넓음:1200};
   var sg=el('div','me-seg'); ['좁음','보통','넓음'].forEach(function(b){ var x=el('button',null,b+' · '+WD[b]); x.type='button'; x.setAttribute('aria-pressed',String(ME.w===b)); x.onclick=function(){ ME.w=b; showLayer(); }; sg.appendChild(x); }); bar.appendChild(sg);
   bar.appendChild(el('span')).style.flex='1';
-  var lv=el('button',null,(ME.live?'■ 그만':'⚡ 눌러 보기')); lv.type='button'; lv.title='켜면 누름이 고르기가 아니라 동작(신호)이 됩니다'; if(ME.live){ lv.style.background='var(--ui-accent)'; lv.style.color='#fff'; } lv.onclick=function(){ ME.live=!ME.live; showLayer(); }; bar.appendChild(lv);
+  var lv=el('button',null,(ME.live?'■ 그만':'⚡ 눌러 보기')); lv.type='button'; lv.title='켜면 누름이 고르기가 아니라 동작(신호)이 됩니다'; if(ME.live){ lv.style.background='var(--ui-accent)'; lv.style.color='var(--ui-panel)'; } lv.onclick=function(){ ME.live=!ME.live; showLayer(); }; bar.appendChild(lv);
+  /* 빗금 켜고 끄기(대표 261216) — 레이어 보기와 같은 스위치 */ var hb=el('button',null,ME.marks?'▨ 빗금':'▢ 빗금'); hb.type='button'; hb.title='받는 자리(명세) 빗금 · 묶음 점선을 켜고 끕니다'; hb.setAttribute('aria-pressed',String(ME.marks)); hb.onclick=function(){ ME.marks=!ME.marks; showLayer(); }; bar.insertBefore(hb,lv);
   var zs=document.createElement('select'); [0.5,0.75,1,1.25,1.5].forEach(function(z){ var o=document.createElement('option'); o.value=z; o.textContent=Math.round(z*100)+'%'; if(z===ME.zoom) o.selected=true; zs.appendChild(o); }); zs.onchange=function(){ ME.zoom=Number(zs.value); showLayer(); }; bar.appendChild(zs);
-  var vsi=document.createElement('input'); vsi.value=ME.vs; vsi.placeholder='보기 상태 시험: 고른 줄=2; 정렬=이름'; vsi.title='보기가 들고 있을 상태를 적어 보면 고름 · 보임 · 자리가 바로 바뀝니다'; vsi.style.cssText='width:230px'; vsi.onchange=function(){ ME.vs=vsi.value; showLayer(); }; bar.insertBefore(vsi,lv);
+  var vsi=document.createElement('input'); vsi.value=ME.vs; vsi.placeholder='보기 상태: 고른 줄=2'; vsi.title='보기가 들고 있을 상태를 적어 보면 고름 · 보임 · 자리가 바로 바뀝니다'; vsi.style.cssText='width:150px'; vsi.onchange=function(){ ME.vs=vsi.value; showLayer(); }; bar.insertBefore(vsi,lv);
   [['↶',function(){ if(umGo(-1)) showLayer(); else toast('더 되돌릴 것이 없습니다'); }],['↷',function(){ if(umGo(1)) showLayer(); else toast('더 다시 할 것이 없습니다'); }]].forEach(function(x){ var b=el('button',null,x[0]); b.type='button'; b.onclick=x[1]; bar.appendChild(b); });
-  [['＋묶음',function(){ insert({type:'묶음',방향:'가로',간격:'간격-기본',안:[]}); }],['＋부품',function(){ ME.ltab='부품'; showLayer(); }]].forEach(function(x){ var b=el('button',null,x[0]); b.type='button'; b.onclick=x[1]; bar.appendChild(b); });
+  [['＋묶음',function(){ insert({type:'묶음',방향:'가로',간격:'간격-기본',안:[]}); }]].forEach(function(x){ var b=el('button',null,x[0]); b.type='button'; b.onclick=x[1]; bar.appendChild(b); });
   C.appendChild(bar);
   var cv=el('div','me-cv'); C.appendChild(cv);
   var m=cur();
