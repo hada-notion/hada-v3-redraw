@@ -59,7 +59,9 @@ const mods = {
   data: fs.existsSync(path.join(modDir, '화면.json')) ? JSON.parse(rd(path.join(modDir, '화면.json'))) : {},
   assets,
   parts: fs.existsSync(path.join(root, 'parts', '부품.json')) ? JSON.parse(rd(path.join(root, 'parts', '부품.json'))) : null,
-  seeds: fs.existsSync(path.join(root, 'parts', '견본부품.json')) ? JSON.parse(rd(path.join(root, 'parts', '견본부품.json'))) : null,
+  // 견본 부품: 견본부품.json + 견본부품-<주제>.json(하위 세션이 따로 더한 것) 합침
+  seeds: (() => { const P = path.join(root, 'parts'); if (!fs.existsSync(path.join(P, '견본부품.json'))) return null; const base = JSON.parse(rd(path.join(P, '견본부품.json')));
+    fs.readdirSync(P).filter(n => /^견본부품-.+\.json$/.test(n)).sort().forEach(n => { const j = JSON.parse(rd(path.join(P, n))); (j.부품 || []).forEach(r => { const i = base.부품.findIndex(x => x.code === r.code && String(x.style) === String(r.style)); if (i >= 0) base.부품[i] = r; else base.부품.push(r); }); (j.지움 || []).forEach(id => { base.지움 = (base.지움 || []).concat([id]); }); }); return base; })(),
   // 모듈 선언: modules/*-모듈.json 모두 합침(틀-모듈 · 표-모듈 …)
   frameMods: { 모듈: fs.readdirSync(path.join(root, 'modules')).filter(n => /-모듈\.json$/.test(n)).sort().flatMap(n => JSON.parse(rd(path.join(root, 'modules', n))).모듈 || []) },
   table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(rd(path.join(root, 'modules', '정리-입구.json'))) : null
