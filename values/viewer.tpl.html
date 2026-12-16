@@ -70,8 +70,13 @@ button.primary{background:var(--ui-accent);color:#fff;border-color:var(--ui-acce
 .layers .sep{width:1px;background:var(--ui-line);margin:4px 6px}
 .layers .st{font-size:11px;font-weight:400;margin-left:4px;opacity:.8}
 .fwrap{display:flex;flex-direction:column;gap:8px;width:100%}
+.subnav{display:flex;gap:4px;border-bottom:1px solid var(--ui-line)}
+.subnav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--ui-sub)}
+.subnav button[aria-selected="true"]{color:var(--ui-fg);border-bottom-color:var(--ui-accent);font-weight:600}
 .fhost{display:block;width:100%;border:1px solid var(--ui-line);border-radius:10px;overflow:hidden;background:#fff}
 .lp{display:flex;flex-direction:column;gap:14px;max-width:1100px}
+.lp.frame{max-width:none}
+.wrap.wide{max-width:none}
 .lp dl{max-width:760px}
 .lp h2{font-size:20px;margin:0}
 .lp dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:0}
@@ -659,8 +664,8 @@ function renderLayers(){
 function showLayer(){
   var isV=(curLayer==='값'); document.getElementById('L-값').hidden=!isV; var o=document.getElementById('L-other'); o.hidden=isV;
   if(!isV){ document.body.classList.remove('dopen'); document.getElementById('drawer').hidden=true;
-    var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent='';
-    var box=el('div','lp'); box.appendChild(el('h2',null,l.stage?l.id:l.id+' 층'));
+    var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent=''; o.className='wrap'+(l.frame?' wide':'');
+    var box=el('div','lp'+(l.frame?' frame':'')); box.appendChild(el('h2',null,l.stage?l.id:l.id+' 층'));
     var dl=el('dl'); [['하는 일',l.what],['쓰는 것',l.uses],['폴더',l.dir],['상태',l.st],['다음',l.next]].forEach(function(r){ if(!r[1]) return; dl.appendChild(el('dt',null,r[0])); dl.appendChild(el('dd',null,r[1])); }); box.appendChild(dl);
     if(l.frame) box.appendChild(frameSection());
     box.appendChild(el('div','pv-note',l.stage?'판 이름은 층이 아니라 단계입니다(고치는 판 → 시험하는 판 → 내보내는 판). 아직 뜻이 확정되지 않았습니다.':'층 순서: 값 → 부품 → 모듈 → 보기 → 메뉴 → 틀. 위 층은 아래 층만 불러 쓰고, 값 아닌 층은 직접 쓴 색 · px · 글자 크기가 없어야 합니다.'));
@@ -670,19 +675,27 @@ function showLayer(){
 
 function setHead(){ var tb=document.getElementById('topbar'); document.documentElement.style.setProperty('--hh', tb.offsetHeight+'px'); }
 var FRAME=null; try{ FRAME=JSON.parse(document.getElementById('frame').textContent); }catch(e){ FRAME=null; }
+var frameScreen='기본 틀', frameFit=false, frameRegions=true;
 function frameSection(){
-  var w=el('div','fwrap'); w.appendChild(el('strong',null,'실제 틀 프레임(옛 저장소 화면에서 가져온 모습)'));
-  if(!FRAME){ w.appendChild(el('div','pv-note','틀 모양 파일(shell/old-frame-snapshot.json)이 없어서 보여 줄 수 없습니다.')); return w; }
-  w.appendChild(el('div','pv-note','보기만 가능합니다. 옛 화면에서 가져온 그림이고 학원 칸 · 상단 바 · 사이드 · 서브 메뉴 · 제목 줄 · 탭 줄 · 채팅 띠가 그대로이며, 본문 자리는 덮어 비웠습니다(1440×900 기준 · 폭에 맞춰 줄여 보임). 새 틀은 이 모양을 보고 shell/에서 새로 만듭니다.'));
-  var lab=el('label'); lab.style.display='flex'; lab.style.gap='6px'; lab.style.alignItems='center'; lab.style.fontSize='12.5px'; var cb=el('input'); cb.type='checkbox'; cb.checked=true; lab.appendChild(cb); lab.appendChild(document.createTextNode('구역 이름 표시')); w.appendChild(lab);
-  var host=el('div','fhost'); w.appendChild(host);
+  var w=el('div','fwrap');
+  var sub=el('div','subnav'); sub.setAttribute('role','tablist');
+  var SCR=(FRAME&&FRAME.screens)||[];
+  SCR.forEach(function(s){ var b=el('button',null,s.id); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',String(s.id===frameScreen)); b.onclick=function(){ frameScreen=s.id; showLayer(); }; sub.appendChild(b); });
+  w.appendChild(sub);
+  var cur=SCR.filter(function(s){return s.id===frameScreen;})[0]||SCR[0];
+  if(!cur){ w.appendChild(el('div','pv-note','틀 모양 파일(shell/old-frame-snapshot.json)이 없어서 보여 줄 수 없습니다.')); return w; }
+  w.appendChild(el('div','pv-note','옛 저장소 화면에서 가져온 그림입니다(보기만 · 실제 크기 1440×900 · '+cur.file+'). 새 틀은 이 모양을 보고 shell/에서 새로 만듭니다.'));
+  var bar=el('div'); bar.style.display='flex'; bar.style.gap='16px'; bar.style.flexWrap='wrap';
+  function chk(label,val,cb){ var l=el('label'); l.style.display='flex'; l.style.gap='6px'; l.style.alignItems='center'; l.style.fontSize='12.5px'; var c=el('input'); c.type='checkbox'; c.checked=val; c.onchange=function(){ cb(c.checked); }; l.appendChild(c); l.appendChild(document.createTextNode(label)); bar.appendChild(l); }
+  var host=el('div','fhost'); var st=null;
+  chk('구역 이름 표시',frameRegions,function(v){ frameRegions=v; if(st) st.className='stage'+(v?'':' hide'); });
+  chk('폭에 맞춰 줄여 보기',frameFit,function(v){ frameFit=v; fit(); });
+  w.appendChild(bar); w.appendChild(host);
   var sh=host.attachShadow({mode:'open'});
-  var regs=(FRAME.regions||[]).map(function(r,i){ return '<div class="rg" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px"><span>'+r.n+'</span></div>'; }).join('');
-  var m=FRAME.main||{x:281,y:190,w:1095,h:710};
-  sh.innerHTML='<style>.stage{position:relative;transform-origin:0 0;pointer-events:none;user-select:none}.rg{position:absolute;box-sizing:border-box;border:1.5px dashed rgba(47,79,168,.75);pointer-events:none}.rg span{position:absolute;left:4px;top:4px;background:rgba(47,79,168,.9);color:#fff;font:600 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:4px}.hide .rg{display:none}.ph{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#8a877f;font:500 14px system-ui,sans-serif;background:repeating-linear-gradient(45deg,#faf9f6,#faf9f6 10px,#f3f1ec 10px,#f3f1ec 20px)}</style><div class="stage" id="st" style="width:'+FRAME.w+'px;height:'+FRAME.h+'px">'+'<img src="'+FRAME.png+'" width="'+FRAME.w+'" height="'+FRAME.h+'" alt="옛 화면의 틀" style="display:block">'+'<div class="ph" style="left:'+m.x+'px;top:'+m.y+'px;width:'+m.w+'px;height:'+m.h+'px">본문 — 모듈 · 보기가 들어갈 자리</div>'+regs+'</div>';
-  var st=sh.getElementById('st');
-  function fit(){ var s=Math.min(1,host.clientWidth/FRAME.w); st.style.transform='scale('+s+')'; host.style.height=Math.round(FRAME.h*s)+'px'; }
-  cb.onchange=function(){ st.className='stage'+(cb.checked?'':' hide'); };
+  var regs=(cur.regions||[]).map(function(r){ return '<div class="rg" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px"><span>'+r.n+'</span></div>'; }).join('');
+  sh.innerHTML='<style>.stage{position:relative;transform-origin:0 0;pointer-events:none;user-select:none}.rg{position:absolute;box-sizing:border-box;border:1.5px dashed rgba(47,79,168,.75);pointer-events:none}.rg span{position:absolute;left:4px;top:4px;background:rgba(47,79,168,.9);color:#fff;font:600 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:4px;white-space:nowrap}.hide .rg{display:none}</style><div class="stage'+(frameRegions?'':' hide')+'" id="st" style="width:'+cur.w+'px;height:'+cur.h+'px"><img src="'+cur.png+'" width="'+cur.w+'" height="'+cur.h+'" alt="'+cur.id+'" style="display:block">'+regs+'</div>';
+  st=sh.getElementById('st');
+  function fit(){ var s=frameFit?Math.min(1,host.clientWidth/cur.w):1; st.style.transform='scale('+s+')'; host.style.height=Math.round(cur.h*s)+'px'; host.style.overflowX=frameFit?'hidden':'auto'; }
   setTimeout(fit,0); if(window.ResizeObserver){ new ResizeObserver(fit).observe(host); } else window.addEventListener('resize',fit);
   return w;
 }
