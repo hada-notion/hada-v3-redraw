@@ -217,7 +217,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 
 <header class="topbar" id="topbar">
   <div class="tbin">
-    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">663e028 · 2026-12-16 15:12</span>
+    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">ad3ac07 · 2026-12-16 15:14</span>
     <nav class="layers" id="layers" aria-label="층"></nav>
     <span class="tbcur" id="tbcur"></span>
     <button type="button" id="tbfold" class="tbfold" aria-expanded="true" title="머리 접기 / 펼치기">접기 ▴</button>
@@ -1381,7 +1381,7 @@ function modulesView(){
     window.__drawList=drawList; drawList(); drawEdit(); formWrap.appendChild(lp);
   } else { formWrap.appendChild(formHost); buildForm(EX[cm]); }
   var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='JSON으로 고치기(고급)'; jd.appendChild(jsum); if(!isP){ jed=jsonEditor(EX[cm],function(v){ draw(v); buildForm(v); }); jd.appendChild(jed); formWrap.appendChild(jd); } setLeftTab('입력 내용');
-  var cv=el('div'); cv.style.cssText='display:grid;grid-template-columns:'+(isP?'240px minmax(0,1fr) 320px':'64px 340px minmax(0,1fr)')+';height:calc(100vh - var(--hh,140px) - 150px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
+  var cv=el('div'); cv.style.cssText='display:grid;grid-template-columns:'+(isP?'240px minmax(0,1fr) 320px':'64px 340px minmax(0,1fr)')+';height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
   side.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;border-right:1px solid var(--ui-line);min-width:0'; sideT.style.cssText='font-size:13px;padding-bottom:4px;border-bottom:1px solid var(--ui-line)';
   side.appendChild(sideT); side.appendChild(insp); side.appendChild(elP); side.appendChild(formWrap); side.appendChild(info);
   var cvs=el('div'); cvs.style.cssText='overflow:auto;background:var(--ui-code);padding:14px 20px 0;display:flex;flex-direction:column;gap:10px;min-width:0';
