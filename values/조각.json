@@ -1,0 +1,7 @@
+{
+  "조각": {
+    "_설명": "도움말 표시 통일(대표 261214 기획 5): 도움말은 모양이 하나 — 동그라미 ? svg 15px · 회색-4 · 자리 24px. 타이틀 · 폼 줄 이름 옆 · 보조창 속성 줄 세 곳이 같은 조각을 부름: 자리 = 값 이름 도움말-자리(style 글) · 그림 = 값 이름 도움말-아이콘(svg) — 화면은 이름표 꼴로 부름. 아이콘 안 원은 규칙상 허용(아이콘만 Feather 모양).",
+    "도움말-자리": "width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:⟦값:회색-4⟧",
+    "도움말-아이콘": "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"></circle><path d=\"M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6\"></path><circle cx=\"12\" cy=\"17\" r=\".6\" fill=\"currentColor\"></circle></svg>"
+  }
+}
