@@ -2021,7 +2021,7 @@ function viewBench(w){ document.body.classList.add('fitv'); meCss(); vbCss();
     else if(nm==='열 옮김'){ var pc=String(v).split('→'); if(pc[1]&&pc[1]!=='놓을 곳 없음'&&pc[0]!==pc[1]){ var ord=(pn.colOrder||VB_TYPES.map(function(t){ return t.키; })).filter(function(k){ return k!==pc[0]; }); ord.splice(ord.indexOf(pc[1]),0,pc[0]); pn.colOrder=ord; msg='열 '+pc[0]+' → '+pc[1]+' 앞으로'; } else msg='열 머리에 놓지 않음 — 그대로'; }
     else if(nm==='카드 옮김'||nm==='줄 끌어 순서'){ var pk=String(v).split('→'), fi=Number(String(pk[0]).replace(/\D/g,'')), ti=Number(String(pk[1]||'').replace(/\D/g,'')); if(pk[1]&&!isNaN(fi)&&!isNaN(ti)&&fi!==ti&&/\d/.test(pk[1])){ VB_TYPES.forEach(function(t){ var x=t.v.splice(fi,1)[0]; t.v.splice(ti,0,x); if(t.d){ var y=t.d.splice(fi,1)[0]; t.d.splice(ti,0,y); } }); msg='순서 바뀜 '+fi+' → '+ti+'(모든 보기에 같이)'; } else msg='놓을 자리가 아님 — 그대로'; }
     else if(nm==='주간으로'){ pn.view='캘린더'; pn.sub='주간'; msg='날짜 '+v+' → 그 주 주간'; }
-    else if(['일정 늘림','범위 고름','배정 놓기','칸 값 바뀜','트레이 카드 누름','원본 열기','카드 자리','카드 놓기','줄 사이 놓기','줄 수정 열기','추가 누름','끝남 펼침','기간 앞','기간 뒤','기간 오늘'].indexOf(nm)>=0) msg='보기 상태 · '+nm+(v?' '+v:'')+' (메뉴가 받아 자료를 바꿈)';
+    else if(['일정 늘림','범위 고름','배정 놓기','칸 값 바뀜','트레이 카드 누름','원본 열기','카드 자리','카드 놓기','줄 사이 놓기','줄 수정 열기','추가 누름','끝남 펼침','기간 앞','기간 뒤','기간 오늘','칸 고름','칸 입력 열기','칸 범위','열 폭 바꿈','열 폭 자동','열 머리 메뉴','줄 끝 메뉴','선택 해제','카드 메뉴 열기','댓글 열기','댓글 보내기','반응 누름','게시 바꿈','글 바뀜'].indexOf(nm)>=0) msg='보기 상태 · '+nm+(v?' '+v:'')+' (메뉴가 받아 자료를 바꿈)';
     else if(nm==='빈 칸 두 번 누름') msg='새 일정 만들기 — 날짜 '+v+'(일정 추가 창은 메뉴 몫)';
     else if(nm==='탭 고름'||nm==='열 머리 누름'||nm==='줄 누름'||nm==='체크 바뀜'||nm==='카드 누름'||nm==='날짜 고름'||nm==='일정 누름'||nm==='기록 누름') msg='보기 상태 · '+nm+(v?' '+v:'');
     else msg='✗ 받을 곳 없음';
