@@ -38,6 +38,10 @@ if (fs.existsSync(assetDir)) {
     if (n === '아이콘.json') { const ic = JSON.parse(fs.readFileSync(path.join(assetDir, n), 'utf8')); for (const k in ic) assets['아이콘-' + k] = ic[k]; }
   }
 }
+// 아이콘은 값(values/아이콘.json)이 원본: 안쪽 도형에 공통 svg 틀(선 굵기 · 둥근 끝)을 씌운다
+const ICON_WRAP = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+const iconFile = path.join(root, 'values', '아이콘.json');
+if (fs.existsSync(iconFile)) { const g = JSON.parse(fs.readFileSync(iconFile, 'utf8'))['아이콘'] || {}; for (const k in g) if (k[0] !== '_') assets[k] = ICON_WRAP(g[k]); }
 const modDir = path.join(root, 'modules', '입구');
 const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
 const mods = {
