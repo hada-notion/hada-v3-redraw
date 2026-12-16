@@ -1,0 +1,26 @@
+/* 입구 모듈 배치: 왼쪽 소개 판 + 오른쪽 입구 판. 부품 이름과 값 이름만 쓴다 */
+.m-입구{display:grid;grid-template-columns:1fr 1fr;height:100%;background:var(--색-회색-1)}
+.m-소개판,.m-사진판{display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--간격-틀) * 3)}
+.m-소개판{background:var(--색-회색-2)}
+.m-로고{color:var(--뜻-강조)}
+.m-로고 svg{display:block;width:calc(var(--간격-틀) * 5);height:auto}
+.m-소개본문{display:flex;flex-direction:column;gap:var(--간격-묶음)}
+.m-기능목록{display:flex;flex-direction:column;gap:var(--간격-틀);margin:var(--간격-틀) 0 0;padding:0;list-style:none}
+.m-기능행{display:flex;gap:var(--간격-묶음);align-items:center}
+.m-기능행 .글{display:flex;flex-direction:column}
+.m-입구판{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--간격-틀);padding:var(--간격-틀)}
+.m-상단줄{position:absolute;top:var(--간격-기본);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 var(--간격-묶음)}
+.m-제목묶음{display:flex;flex-direction:column;align-items:center;gap:var(--간격-기본);text-align:center}
+.m-로그인칸{width:var(--보조창-폭-기본)}
+.m-로그인칸 .안내{text-align:center}
+.m-관선택{display:flex;flex-direction:column;gap:var(--간격-기본);width:var(--창폭-작은)}
+.m-사진판{position:relative;background:var(--뜻-강조);color:var(--뜻-강조-위글자)}
+.m-사진판 .자리{position:absolute;inset:0;background:linear-gradient(to bottom, color-mix(in srgb, var(--색-회색-9) var(--투명-60), transparent), transparent)}
+.m-사진판>*{position:relative}
+.m-사진판 .p-글자단추{align-self:flex-end;background:color-mix(in srgb, var(--색-회색-9) var(--투명-50), transparent);color:var(--뜻-강조-위글자)}
+.m-환영{display:flex;flex-direction:column;gap:var(--간격-기본)}
+.m-환영 .p-표지{color:var(--뜻-강조-위글자)}
+.m-환영 .p-본문소제목{color:var(--뜻-강조-위글자)}
+.m-환영 .p-통계상자{margin-top:var(--간격-틀)}
+.m-사진판 .p-세부설명{color:var(--뜻-강조-위글자)}
+.m-사진판 .m-로고{color:var(--뜻-강조-위글자)}

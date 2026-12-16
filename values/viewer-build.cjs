@@ -28,7 +28,25 @@ const usageJson = JSON.stringify(usage).replace(/</g, '\\u003c');
 // 틀 층 보기용: 옛 화면에서 떼어 온 틀 모양(shell/old-frame-snapshot.json)이 있으면 같이 싣는다
 const frameFile = path.join(root, 'shell', 'old-frame-snapshot.json');
 const frameJson = fs.existsSync(frameFile) ? JSON.stringify(JSON.parse(fs.readFileSync(frameFile, 'utf8'))).replace(/</g, '\\u003c') : 'null';
+// 모듈 층 보기용: 부품 CSS + 모듈 CSS + 모듈 마크업(자산 자리 풀어서) + 정리표
+function readAll(d, ext) { const out = []; if (!fs.existsSync(d)) return out; for (const n of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, n.name); if (n.isDirectory()) out.push(...readAll(f, ext)); else if (n.name.endsWith(ext)) out.push(fs.readFileSync(f, 'utf8')); } return out; }
+const assetDir = path.join(root, 'parts', '자산');
+const assets = {};
+if (fs.existsSync(assetDir)) {
+  for (const n of fs.readdirSync(assetDir)) {
+    if (n.endsWith('.svg')) assets[n.replace(/\.svg$/, '')] = fs.readFileSync(path.join(assetDir, n), 'utf8').trim();
+    if (n === '아이콘.json') { const ic = JSON.parse(fs.readFileSync(path.join(assetDir, n), 'utf8')); for (const k in ic) assets['아이콘-' + k] = ic[k]; }
+  }
+}
+const fill = h => h.replace(/\{\{자산:([^}]+)\}\}/g, (m, k) => assets[k] || m);
+const modDir = path.join(root, 'modules', '입구');
+const mods = {
+  css: readAll(path.join(root, 'parts'), '.css').join('\n') + '\n' + readAll(modDir, '.css').join('\n'),
+  screens: { '로그인': fill(fs.existsSync(path.join(modDir, '로그인.html')) ? fs.readFileSync(path.join(modDir, '로그인.html'), 'utf8') : ''), '관 고르기': fill(fs.existsSync(path.join(modDir, '관고르기.html')) ? fs.readFileSync(path.join(modDir, '관고르기.html'), 'utf8') : '') },
+  table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(fs.readFileSync(path.join(root, 'modules', '정리-입구.json'), 'utf8')) : null
+};
+const modsJson = JSON.stringify(mods).replace(/</g, '\\u003c');
 const tpl = fs.readFileSync(path.join(dir, 'viewer.tpl.html'), 'utf8');
-fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson));
+fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson).replace('/*MODS*/', () => modsJson));
 console.log('사용처 찾은 이름', Object.keys(usage).length + '개');
 console.log('만듦:', out, Math.round(fs.statSync(out).size / 1024) + 'KB');

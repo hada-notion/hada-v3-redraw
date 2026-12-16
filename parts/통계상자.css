@@ -1,0 +1,4 @@
+/* 통계 상자 부품: 진한 판 위에서 쓰는 반투명 숫자 상자 */
+.p-통계상자{display:flex;flex-direction:column;padding:var(--간격-묶음);border-radius:var(--모서리-큰);background:color-mix(in srgb, var(--색-회색-1) var(--투명-10), transparent);color:var(--뜻-강조-위글자)}
+.p-통계상자 .숫자{font:var(--글자꼴-타이틀-강조)}
+.p-통계상자 .이름{font:var(--글자꼴-본문)}
