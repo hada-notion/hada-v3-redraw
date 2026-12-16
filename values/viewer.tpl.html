@@ -145,8 +145,10 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(over)); localStor
 /* 이름은 보이는 이름만 바뀐다(안쪽 열쇠는 그대로) — 그래서 이름을 바꿔도 이 값을 부르는 곳은 끊기지 않는다 */
 function nameOf(g,k){ return (ren[g] && ren[g][k]) || k; }
 function allNames(){ var s={}; for(var f in DATA){ for(var g in DATA[f]){ Object.keys(DATA[f][g]).forEach(function(k){ if(k[0]!=='_') s[nameOf(g,k)]=g+'/'+k; }); } } for(var g2 in over){ Object.keys(over[g2]).forEach(function(k){ s[nameOf(g2,k)]=g2+'/'+k; }); } return s; }
-function renameVal(g,k,nu){
-  nu=nu.trim(); if(nu===nameOf(g,k)) return '';
+function renameVal(g,k,nu,isSuffix){
+  var p=PREFIX[g], cur=nameOf(g,k);
+  if(isSuffix && p && cur.indexOf(p)===0){ var er0=checkSuffix(g,nu); if(er0) return er0; nu=p+nu.trim(); }
+  nu=nu.trim(); if(nu===cur) return '';
   if(!nu) return '이름을 비울 수 없습니다.';
   if(!/^[가-힣A-Za-z0-9.\-]+$/.test(nu)) return '이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.';
   var used=allNames()[nu]; if(used && used!==g+'/'+k) return '같은 이름이 이미 있습니다: '+nu;
@@ -161,6 +163,17 @@ var TABS = [
   {id:'모서리', label:'모서리', file:'모서리'}, {id:'선', label:'선', file:'선'}, {id:'폭', label:'폭', file:'폭'},
   {id:'효과', label:'겹침·그림자·시간', file:'겹침-그림자-시간'}, {id:'뜻', label:'뜻', file:'뜻'}, {id:'조각', label:'조각', file:'조각'}
 ];
+/* 이름 규칙: 이 종류는 앞 글자가 정해져 있어 직접 적지 않는다(자동으로 붙음). 간격·모서리는 숫자만으로 된 이름을 새로 만들지 않는다 */
+var PREFIX = {'글자꼴':'글자꼴-','글꼴':'글꼴-','간격':'간격-','모서리':'모서리-','선':'선-','층':'층-','그림자':'그림자-','시간':'시간-'};
+var NO_NUMBER = {'간격':1,'모서리':1};
+function checkSuffix(g,suf){
+  var p=PREFIX[g]; suf=suf.trim();
+  if(!suf) return '이름을 적어 주세요.';
+  if(p && suf.indexOf(p)===0) return '"'+p+'"은 자동으로 붙습니다. 뒷부분만 적어 주세요.';
+  if(!/^[가-힣A-Za-z0-9.\-]+$/.test(suf)) return '이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.';
+  if(NO_NUMBER[g] && /^[0-9.\-]+$/.test(suf)) return '숫자만으로 된 이름은 새로 만들 수 없습니다. 역할 이름을 쓰세요(예: 기본, 묶음).';
+  return '';
+}
 var UNIT = {'간격':'px','모서리':'px','폭':'px'};
 
 /* 이름 → 값 찾기(고친 값이 먼저) */
@@ -282,9 +295,11 @@ function renderRow(g,k){
   var row=el('div','row'+(isChanged(g,k)?' changed':''));
   var v=eff(g,k);
   var nm=el('div','nm');
-  var ni=el('input','w'); ni.type='text'; ni.value=nameOf(g,k); ni.setAttribute('aria-label','이름 '+k); ni.style.fontWeight='600'; ni.title='이름을 바꿀 수 있습니다(엔터 또는 칸 밖을 누르면 적용)';
-  ni.onchange=function(){ var er=renameVal(g,k,ni.value); if(er){ toast(er); ni.value=nameOf(g,k); return; } toast('이름을 바꿨습니다: '+nameOf(g,k)); render(); };
-  nm.appendChild(ni);
+  var cur=nameOf(g,k), pf=PREFIX[g], fixed=(pf && cur.indexOf(pf)===0);
+  var ni=el('input','w'); ni.type='text'; ni.value=fixed?cur.slice(pf.length):cur; ni.setAttribute('aria-label','이름 '+k); ni.style.fontWeight='600'; ni.title='이름을 바꿀 수 있습니다(엔터 또는 칸 밖을 누르면 적용)';
+  ni.onchange=function(){ var er=renameVal(g,k,ni.value,fixed); if(er){ toast(er); var c2=nameOf(g,k); ni.value=fixed?c2.slice(pf.length):c2; return; } toast('이름을 바꿨습니다: '+nameOf(g,k)); render(); };
+  if(fixed){ var wrap=el('div'); wrap.style.display='flex'; wrap.style.alignItems='center'; wrap.style.gap='2px'; var pl=el('span','val',pf); pl.style.flex='none'; pl.title='이 종류의 앞 글자는 고정입니다'; wrap.appendChild(pl); wrap.appendChild(ni); nm.appendChild(wrap); }
+  else { nm.appendChild(ni); if(pf) nm.appendChild(el('span','use','규칙 밖 이름(옛 이름)')); }
   var ub=usedBy(g,k); if(ub.length) nm.appendChild(el('span','use','쓰는 뜻 · 선: '+ub.map(function(n){ return nameOf(groupOf(n)||'뜻',n); }).join(', ')));
   var use = baseOf(g,k); if(v && typeof v==='object' && v['쓰는 곳']) nm.appendChild(el('span','use',v['쓰는 곳']));
   var uses=(DATA_USES[g]||{})[k]; if(uses) nm.appendChild(el('span','use',uses));
@@ -336,7 +351,7 @@ function addForm(g){
   var row=el('div','ed'); var msg=el('div','pv-note','');
   function f(label,node){ var l=el('label',null,label); l.appendChild(node); row.appendChild(l); return node; }
   function inp(w,ph,type){ var i=el('input'); i.type=type||'text'; i.style.width=w; i.placeholder=ph||''; return i; }
-  var nm=f('이름 '+g+'-',inp('140px','예: 표-숫자'));
+  var nm=f('이름'+(g==='색'?'':' '+PREFIX[g]),inp('140px',g==='색'?'예: 파랑-8':'예: 표-숫자'));
   var a,b,c,d,h,s,u;
   if(g==='글자꼴'){
     a=f('크기',inp('70px','예: 18','number')); a.step=2;
@@ -348,10 +363,10 @@ function addForm(g){
   }
   var go=el('button','primary','추가'); go.type='button'; row.appendChild(go);
   go.onclick=function(){
-    var name=g+'-'+nm.value.trim(); var err='';
-    if(!nm.value.trim()) err='이름을 적어 주세요.';
-    else if(!/^[가-힣A-Za-z0-9.\-]+$/.test(nm.value.trim())) err='이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.';
-    else if(eff(g,name)!==undefined) err='같은 이름이 이미 있습니다: '+name;
+    var raw=nm.value.trim(); var name=(g==='색')?raw:(PREFIX[g]+raw); var err='';
+    if(g==='색'){ if(!/^[가-힣]+-[0-9]+(\.[0-9]+)?$/.test(raw)) err='색 이름은 "색이름-숫자" 꼴이어야 합니다(예: 파랑-8).'; }
+    else err=checkSuffix(g,raw);
+    if(!err && allNames()[name]) err='같은 이름이 이미 있습니다: '+name;
     var val;
     if(!err && g==='글자꼴'){
       var sz=parseFloat(a.value), lh=parseFloat(c.value);
