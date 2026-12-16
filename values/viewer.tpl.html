@@ -96,6 +96,11 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .tiles{padding:14px;background:var(--ui-code);overflow-x:auto}
 .tgrid{display:grid;grid-template-columns:repeat(9,minmax(86px,1fr));gap:8px;margin-left:64px;min-width:816px}
 .tgrid .tile{padding:6px;gap:4px}
+.fcard{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fcell{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fcard .tile .pvw{min-height:54px}
 .tgrid .tile .pvw{min-height:46px;overflow:hidden}
 .tgrid .tile .sw{height:40px}
 .tgrid .tile .tname{font-size:11px}
@@ -429,18 +434,21 @@ function usageBox(g,k){
   return box;
 }
 function fontGrid(keys){
-  var box=el('div','panel hues'); var W=[400,500,600,700];
-  var head=el('div','hue-head'); head.appendChild(el('span')); W.forEach(function(w){ head.appendChild(el('span',null,String(w))); }); box.appendChild(head);
-  var cells=keys.filter(isFontCell), sizes=[];
-  cells.forEach(function(k){ var s=parseInt(k.split('-')[1],10); if(sizes.indexOf(s)<0) sizes.push(s); }); sizes.sort(function(a,b){return a-b;});
-  sizes.forEach(function(s){
-    var row=el('div','hue-row'); row.appendChild(el('span','hn',s+'px'));
-    W.forEach(function(w){ var k='글자꼴-'+s+'-'+w; if(keys.indexOf(k)>=0) row.appendChild(tileFor('글자꼴',k)); else { var e=el('span'); e.style.border='1px dashed var(--ui-line)'; e.style.borderRadius='10px'; row.appendChild(e); } });
-    box.appendChild(row);
+  /* 글자꼴: 크기 하나가 카드 한 장(격자 4칸 폭) — 안에 보통 · 강조 두 칸이 나란히 */
+  var box=el('div','panel hues'); var bases={};
+  keys.forEach(function(k){ var b=k.replace(/-강조$/,''); (bases[b]=bases[b]||{})[/-강조$/.test(k)?'강조':'보통']=k; });
+  var order=Object.keys(bases).sort(function(a,b){ var sa=(fontObj(bases[a]['보통']||bases[a]['강조'])['크기']||0), sb=(fontObj(bases[b]['보통']||bases[b]['강조'])['크기']||0); return sb-sa; });
+  var head=el('div','hue-head'); head.style.gridTemplateColumns='56px repeat(9,minmax(86px,1fr))'; box.appendChild(head); head.style.display='none';
+  var tg=el('div','tgrid');
+  order.forEach(function(b){
+    var any=bases[b]['보통']||bases[b]['강조']; var fo=fontObj(any);
+    var card=el('div','fcard'); card.style.gridColumn='span 4';
+    var h=el('div','fch'); h.appendChild(el('strong',null,nameOf('글자꼴',any).replace(/-강조$/,''))); h.appendChild(el('span','val',(fo['크기']||'')+'px')); card.appendChild(h);
+    var two=el('div','fc2');
+    ['보통','강조'].forEach(function(f){ var k=bases[b][f]; var cell=el('div','fcell'); cell.appendChild(el('span','val',f)); if(k) cell.appendChild(tileFor('글자꼴',k)); else cell.appendChild(el('span','val','(없음)')); two.appendChild(cell); });
+    card.appendChild(two); tg.appendChild(card);
   });
-  var roles=keys.filter(function(k){ return !isFontCell(k); });
-  if(roles.length){ var t2=el('div',null,'쓰는 이름 — 위 격자의 칸 하나를 가리킵니다'); t2.className='desc'; t2.style.margin='8px 0 0 64px'; box.appendChild(t2); var tg=el('div','tgrid'); roles.forEach(function(k){ tg.appendChild(tileFor('글자꼴',k)); }); box.appendChild(tg); }
-  return box;
+  box.appendChild(tg); return box;
 }
 function alphaGrid(keys){
   var box=el('div','panel hues');
@@ -500,14 +508,16 @@ function renderBody(keepFocus){
 /* 새 값 추가: 규칙을 확인한 뒤에만 넣는다 */
 function addForm(g){
   var box=el('div','panel'); box.style.padding='12px 14px'; box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='8px';
-  box.appendChild(el('strong',null,g==='글자꼴'?'새 글자꼴 이름 추가(격자 칸 하나를 가리킴)':'새 색 추가'));
+  box.appendChild(el('strong',null,g==='글자꼴'?'새 글자꼴 추가':'새 색 추가'));
   var row=el('div','ed'); var msg=el('div','pv-note','');
   function f(label,node){ var l=el('label',null,label); l.appendChild(node); row.appendChild(l); return node; }
   function inp(w,ph,type){ var i=el('input'); i.type=type||'text'; i.style.width=w; i.placeholder=ph||''; return i; }
   var nm=f('이름'+(g==='색'?'':' '+PREFIX[g]),inp('140px',g==='색'?'예: 파랑-8':'예: 표-숫자'));
   var a,b,c,d,h,s,u;
   if(g==='글자꼴'){
-    a=el('select'); Object.keys(Object.assign({},DATA['글자']['글자꼴'],over['글자꼴']||{})).filter(isFontCell).forEach(function(c0){ var o=el('option',null,nameOf('글자꼴',c0)); o.value=c0; if(c0==='글자꼴-14-400') o.selected=true; a.appendChild(o); }); f('가리키는 칸',a);
+    a=f('크기',inp('70px','예: 18','number')); a.step=2;
+    b=el('select'); [400,500,600,700].forEach(function(w){ var o=el('option',null,String(w)); o.value=w; if(w===400) o.selected=true; b.appendChild(o); }); f('굵기',b);
+    c=f('줄높이',inp('90px','자동','number')); c.step=0.05;
   } else {
     a=f('값',inp('110px','#RRGGBB'));
   }
@@ -518,7 +528,11 @@ function addForm(g){
     else err=checkSuffix(g,raw);
     if(!err && allNames()[name]) err='같은 이름이 이미 있습니다: '+name;
     var val;
-    if(!err && g==='글자꼴'){ val=a.value;
+    if(!err && g==='글자꼴'){
+      var sz=parseFloat(a.value); var lh=c.value===''?(sz>=24?1.3:sz>=16?1.4:1.5):parseFloat(c.value);
+      if(!(sz>=8&&sz<=60)||sz%2!==0) err='크기는 8~60 사이의 짝수여야 합니다.';
+      else if(!(lh>=1&&lh<=2)) err='줄높이는 1~2 사이여야 합니다.';
+      else val={'크기':sz,'굵기':parseInt(b.value,10),'줄높이':lh};
     } else if(!err){
       var hx=a.value.trim().toUpperCase(); if(!/^#[0-9A-F]{6}$/.test(hx)) err='색은 #RRGGBB 꼴이어야 합니다.'; else val=hx;
     }
