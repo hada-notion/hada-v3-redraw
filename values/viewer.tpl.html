@@ -434,7 +434,7 @@ function usageBox(g,k){
   return box;
 }
 function fontGrid(keys){
-  /* 글자꼴: 크기 하나가 카드 한 장(격자 4칸 폭) — 안에 보통 · 강조 두 칸이 나란히 */
+  /* 글자꼴: 크기 하나가 한 줄(격자 9칸 폭) — 안에 보통 · 강조 두 칸이 나란히 */
   var box=el('div','panel hues'); var bases={};
   keys.forEach(function(k){ var b=k.replace(/-강조$/,''); (bases[b]=bases[b]||{})[/-강조$/.test(k)?'강조':'보통']=k; });
   var order=Object.keys(bases).sort(function(a,b){ var sa=(fontObj(bases[a]['보통']||bases[a]['강조'])['크기']||0), sb=(fontObj(bases[b]['보통']||bases[b]['강조'])['크기']||0); return sb-sa; });
@@ -442,10 +442,10 @@ function fontGrid(keys){
   var tg=el('div','tgrid');
   order.forEach(function(b){
     var any=bases[b]['보통']||bases[b]['강조']; var fo=fontObj(any);
-    var card=el('div','fcard'); card.style.gridColumn='span 4';
+    var card=el('div','fcard'); card.style.gridColumn='span 9';
     var h=el('div','fch'); h.appendChild(el('strong',null,nameOf('글자꼴',any).replace(/-강조$/,''))); h.appendChild(el('span','val',(fo['크기']||'')+'px')); card.appendChild(h);
     var two=el('div','fc2');
-    ['보통','강조'].forEach(function(f){ var k=bases[b][f]; var cell=el('div','fcell'); cell.appendChild(el('span','val',f)); if(k) cell.appendChild(tileFor('글자꼴',k)); else cell.appendChild(el('span','val','(없음)')); two.appendChild(cell); });
+    ['보통','강조'].forEach(function(f){ var k=bases[b][f]; var cell=el('div','fcell'); cell.appendChild(el('span','val',f)); if(k) cell.appendChild(tileFor('글자꼴',k,true)); else cell.appendChild(el('span','val','(없음)')); two.appendChild(cell); });
     card.appendChild(two); tg.appendChild(card);
   });
   box.appendChild(tg); return box;
@@ -461,16 +461,16 @@ function alphaGrid(keys){
   return box;
 }
 var openSel=null;
-function tileFor(g,k){
-  var b=el('button','tile'+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
+function tileFor(g,k,wide){
+  var b=el('button','tile'+(wide?' wide':'')+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
   b.setAttribute('aria-label',nameOf(g,k)+' 고치기');
-  b.appendChild(previewFor(g,k,eff(g,k),true)); b.appendChild(el('span','tname',nameOf(g,k))); b.appendChild(el('span','tdot'));
+  b.appendChild(previewFor(g,k,eff(g,k),!wide)); b.appendChild(el('span','tname',nameOf(g,k))); b.appendChild(el('span','tdot'));
   b.onclick=function(){ openSel={g:g,k:k}; renderDrawer(); markSel(); };
   return b;
 }
 function tileRefresh(g,k){
   var old=document.querySelector('[data-tile="'+(g+'|'+k).replace(/"/g,'\\"')+'"]'); if(!old) return;
-  var nu=tileFor(g,k); old.parentNode.replaceChild(nu,old);
+  var nu=tileFor(g,k,old.classList.contains('wide')); old.parentNode.replaceChild(nu,old);
 }
 function markSel(){ [].forEach.call(document.querySelectorAll('.tile'),function(t){ var s=openSel&&t.getAttribute('data-tile')===(openSel.g+'|'+openSel.k); t.setAttribute('aria-pressed',String(!!s)); }); }
 function renderDrawer(){
