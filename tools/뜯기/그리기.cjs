@@ -123,7 +123,7 @@ function layoutInPage(arg) {
     const root = v.노드, ctx = { states: [] };
     const zones = (root.안 || []).filter(c => c.칸);
     let body;
-    if (!zones.length) body = draw(root, ctx, '세로');
+    if (!zones.length) body = '<div data-보기뿌리 style="display:flex;flex-direction:column;width:100%;height:100%">' + draw(root, ctx, '세로') + '</div>'; // 칸 없는 보기도 그림 크기를 채운다(채움이 0으로 접히지 않게)
     else {
       const z = k => (root.안 || []).filter(c => c.칸 === k).map(c => draw(c, ctx, '세로')).join('');
       const hasAside = zones.some(c => c.칸 === '보조창');
