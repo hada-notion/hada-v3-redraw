@@ -84,6 +84,27 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .changed .reset{visibility:visible}
 .reset:hover{color:var(--ui-fg);background:var(--ui-code)}
 .line{width:90px;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:14px;background:var(--ui-code)}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.tile:hover{border-color:var(--ui-accent)}
+.tile:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.tile[aria-pressed="true"]{border-color:var(--ui-accent);box-shadow:0 0 0 2px var(--ui-accent-soft)}
+.tile.changed{background:var(--ui-changed);border-color:var(--ui-changed-line)}
+.tile .pvw{flex-direction:column;align-items:stretch;gap:4px;min-height:58px;justify-content:center}
+.tile .sw{width:100%;height:58px}
+.tile .val{white-space:normal;overflow-wrap:anywhere}
+.tile .tname{font-family:var(--font-mono);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.tile .tdot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--ui-changed-line);display:none}
+.tile.changed .tdot{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--ui-panel);border-left:1px solid var(--ui-line);box-shadow:-8px 0 28px rgba(0,0,0,.18);z-index:50;overflow:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 32px 16px;display:flex;flex-direction:column;gap:12px}
+.drawer[hidden]{display:none}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.drawer .row{grid-template-columns:minmax(0,1fr);border:0;padding:0;gap:14px}
+.drawer .row.changed{box-shadow:none;background:none}
+.drawer .reset{width:auto;height:auto;padding:6px 12px;border:1px solid var(--ui-line);justify-self:start;color:var(--ui-fg)}
+.drawer .reset::after{content:' 되돌리기'}
+.drawer .pvw{background:var(--ui-code);border-radius:8px;padding:14px;min-height:72px}
+.drawer .sw{width:96px;height:56px}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ui-fg);color:var(--ui-bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px;background:var(--ui-code);color:var(--ui-fg);border:1px solid var(--ui-line);border-radius:8px;padding:8px}
@@ -129,6 +150,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
     <textarea id="exportText" readonly></textarea>
   </section>
 </div>
+<aside class="drawer" id="drawer" hidden aria-label="값 고치기"></aside>
 <div class="toast" id="toast" role="status"></div>
 
 <script type="application/json" id="data">/*DATA*/</script>
@@ -307,7 +329,7 @@ function renderRow(g,k){
   var pv=previewFor(g,k,v); row.appendChild(pv);
   function rerender(){
     var nv=eff(g,k);
-    var np=previewFor(g,k,nv); row.replaceChild(np,pv); pv=np;
+    var np=previewFor(g,k,nv); row.replaceChild(np,pv); pv=np; tileRefresh(g,k);
     row.classList.toggle('changed', isChanged(g,k));
     /* 색을 바꾸면 그 색을 쓰는 뜻 · 선 줄의 모양도 같이 바뀐다 */
     refreshDependents();
@@ -324,6 +346,27 @@ function collectUses(){
 }
 var depTimer; function refreshDependents(){ clearTimeout(depTimer); depTimer=setTimeout(function(){ var y=window.scrollY; renderBody(true); }, 250); }
 
+var openSel=null;
+function tileFor(g,k){
+  var b=el('button','tile'+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
+  b.setAttribute('aria-label',nameOf(g,k)+' 고치기');
+  b.appendChild(previewFor(g,k,eff(g,k))); b.appendChild(el('span','tname',nameOf(g,k))); b.appendChild(el('span','tdot'));
+  b.onclick=function(){ openSel={g:g,k:k}; renderDrawer(); markSel(); };
+  return b;
+}
+function tileRefresh(g,k){
+  var old=document.querySelector('[data-tile="'+(g+'|'+k).replace(/"/g,'\\"')+'"]'); if(!old) return;
+  var nu=tileFor(g,k); old.parentNode.replaceChild(nu,old);
+}
+function markSel(){ [].forEach.call(document.querySelectorAll('.tile'),function(t){ var s=openSel&&t.getAttribute('data-tile')===(openSel.g+'|'+openSel.k); t.setAttribute('aria-pressed',String(!!s)); }); }
+function renderDrawer(){
+  var d=document.getElementById('drawer'); d.textContent='';
+  if(!openSel || (baseOf(openSel.g,openSel.k)===undefined && !(over[openSel.g] && openSel.k in over[openSel.g]))){ d.hidden=true; return; }
+  d.hidden=false;
+  var h=el('div','dh'); h.appendChild(el('strong',null,openSel.g+' · 고치기')); var x=el('button',null,'닫기'); x.type='button'; x.onclick=function(){ openSel=null; renderDrawer(); markSel(); }; h.appendChild(x); d.appendChild(h);
+  d.appendChild(renderRow(openSel.g,openSel.k));
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && openSel){ openSel=null; renderDrawer(); markSel(); } });
 function renderBody(keepFocus){
   var t=TABS.filter(function(x){return x.id===cur;})[0];
   var body=document.getElementById('body');
@@ -334,11 +377,11 @@ function renderBody(keepFocus){
   Object.keys(f).forEach(function(g){
     var sec=el('section','group'); sec.appendChild(el('h2',null,g));
     var d=f[g]['_설명']; if(d) sec.appendChild(el('p','desc',d));
-    var rows=el('div','panel rows');
+    var rows=el('div','panel tiles');
     var keys=Object.keys(f[g]).filter(function(k){return k[0]!=='_';});
     Object.keys(over[g]||{}).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
-    else keys.forEach(function(k){ rows.appendChild(renderRow(g,k)); });
+    else keys.forEach(function(k){ rows.appendChild(tileFor(g,k)); });
     sec.appendChild(rows); if(g==='글자꼴'||g==='색') sec.appendChild(addForm(g)); body.appendChild(sec);
   });
   if(aid){ var again=body.querySelector('[aria-label="'+aid.replace(/"/g,'\\"')+'"]'); if(again){ again.focus(); try{ if(sel && sel[0]!=null) again.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
@@ -381,7 +424,7 @@ function addForm(g){
   };
   box.appendChild(row); box.appendChild(msg); return box;
 }
-function render(){ renderTabs(); renderBody(false); }
+function render(){ renderTabs(); renderBody(false); renderDrawer(); }
 
 document.getElementById('copy').onclick=function(){
   var n=0; for(var g in over) n+=Object.keys(over[g]).length; var nr=0; for(var g3 in ren) nr+=Object.keys(ren[g3]).length;
