@@ -102,6 +102,8 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .wlist .tile .pvw{flex:1.3;flex-direction:row;align-items:center;gap:12px;min-height:36px;overflow:hidden;justify-content:flex-start}
 .wlist .tile .val{font-size:12px;white-space:nowrap}
 .tuse{color:var(--ui-sub);font-size:12px;flex:1 1 200px;min-width:0;line-height:1.4;overflow-wrap:anywhere;text-align:left}
+.frow{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch;min-width:816px}
+.fhead{font-size:12px;color:var(--ui-sub);text-align:center}
 .fcard{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .fch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .fc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -440,21 +442,19 @@ function usageBox(g,k){
   return box;
 }
 function fontGrid(keys){
-  /* 글자꼴: 크기 하나가 한 줄(격자 9칸 폭) — 안에 보통 · 강조 두 칸이 나란히 */
+  /* 글자꼴: 가로 = 보통 · 강조, 세로 = 크기 순서(표지 → 꼬리표). 묶음 상자 없이 색 격자처럼 칸만 */
   var box=el('div','panel hues'); var bases={};
   keys.forEach(function(k){ var b=k.replace(/-강조$/,''); (bases[b]=bases[b]||{})[/-강조$/.test(k)?'강조':'보통']=k; });
   var order=Object.keys(bases).sort(function(a,b){ var sa=(fontObj(bases[a]['보통']||bases[a]['강조'])['크기']||0), sb=(fontObj(bases[b]['보통']||bases[b]['강조'])['크기']||0); return sb-sa; });
-  var head=el('div','hue-head'); head.style.gridTemplateColumns='56px repeat(9,minmax(86px,1fr))'; box.appendChild(head); head.style.display='none';
-  var tg=el('div','tgrid');
+  var head=el('div','frow fhead'); head.appendChild(el('span')); head.appendChild(el('span',null,'보통')); head.appendChild(el('span',null,'강조')); box.appendChild(head);
   order.forEach(function(b){
-    var any=bases[b]['보통']||bases[b]['강조']; var fo=fontObj(any);
-    var card=el('div','fcard'); card.style.gridColumn='span 9';
-    var h=el('div','fch'); h.appendChild(el('strong',null,nameOf('글자꼴',any).replace(/-강조$/,''))); h.appendChild(el('span','val',(fo['크기']||'')+'px')); card.appendChild(h);
-    var two=el('div','fc2');
-    ['보통','강조'].forEach(function(f){ var k=bases[b][f]; var cell=el('div','fcell'); cell.appendChild(el('span','val',f)); if(k) cell.appendChild(tileFor('글자꼴',k,true)); else cell.appendChild(el('span','val','(없음)')); two.appendChild(cell); });
-    card.appendChild(two); tg.appendChild(card);
+    var any=bases[b]['보통']||bases[b]['강조'];
+    var row=el('div','frow'); var lab=el('span','hn'); lab.style.fontSize='11.5px'; lab.style.overflowWrap='anywhere';
+    lab.appendChild(document.createTextNode(nameOf('글자꼴',any).replace(/^글자꼴-/,'').replace(/-강조$/,''))); var sz=el('span','val',(fontObj(any)['크기']||'')+'px'); sz.style.display='block'; sz.style.fontWeight='400'; lab.appendChild(sz); row.appendChild(lab);
+    ['보통','강조'].forEach(function(f){ var k=bases[b][f]; if(k) row.appendChild(tileFor('글자꼴',k,true)); else { var e=el('span'); e.style.border='1px dashed var(--ui-line)'; e.style.borderRadius='10px'; row.appendChild(e); } });
+    box.appendChild(row);
   });
-  box.appendChild(tg); return box;
+  return box;
 }
 function alphaGrid(keys){
   var box=el('div','panel hues');
