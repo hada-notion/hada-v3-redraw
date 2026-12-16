@@ -1,0 +1,2 @@
+/* 상태 점 부품 */
+.p-점{display:inline-block;flex:none;width:calc(var(--간격-붙임) * 2);height:calc(var(--간격-붙임) * 2);border-radius:var(--모서리-둥근);background:var(--뜻-상태-정상-점)}

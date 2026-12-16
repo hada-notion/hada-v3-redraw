@@ -1,0 +1,7 @@
+/* 단추 부품: 큰 외곽 단추 · 작은 글자 단추 */
+.p-단추{display:flex;align-items:center;justify-content:center;gap:var(--간격-기본);width:100%;height:calc(var(--간격-틀) * 2);padding:0 var(--간격-묶음);border:var(--선-테두리);border-radius:var(--모서리-기본);background:var(--색-회색-1);color:var(--뜻-글-제목);font:var(--글자꼴-본문-강조);cursor:pointer;transition:background var(--시간-빠름)}
+.p-단추:hover{background:var(--색-회색-2)}
+.p-단추 svg{width:calc(var(--간격-묶음) + var(--간격-붙임));height:calc(var(--간격-묶음) + var(--간격-붙임))}
+.p-글자단추{display:inline-flex;align-items:center;gap:var(--간격-기본);padding:var(--간격-기본) var(--간격-묶음);border:0;border-radius:var(--모서리-기본);background:transparent;color:var(--뜻-글-보조);font:var(--글자꼴-본문-강조);cursor:pointer;transition:background var(--시간-빠름)}
+.p-글자단추:hover{background:var(--색-회색-2)}
+.p-글자단추 svg{width:var(--간격-묶음);height:var(--간격-묶음)}

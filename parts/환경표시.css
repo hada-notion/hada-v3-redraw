@@ -1,0 +1,2 @@
+/* 환경 표시 부품: 점 + 글자 (예: 작업화면 · 예시 데이터) */
+.p-환경표시{display:inline-flex;align-items:center;gap:var(--간격-기본);padding:var(--간격-붙임) var(--간격-기본);border:0;border-radius:var(--모서리-기본);background:transparent;color:var(--뜻-글-보조);font:var(--글자꼴-세부설명-강조)}

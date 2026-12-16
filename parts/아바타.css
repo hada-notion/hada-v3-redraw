@@ -1,0 +1,2 @@
+/* 아바타 부품: 둥근 원 안에 글자 한 자 */
+.p-아바타{display:grid;place-items:center;flex:none;width:calc(var(--간격-묶음) * 2);height:calc(var(--간격-묶음) * 2);border-radius:var(--모서리-둥근);background:var(--뜻-강조);color:var(--뜻-강조-위글자);font:var(--글자꼴-본문-강조)}

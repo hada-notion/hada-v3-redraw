@@ -25,7 +25,36 @@ function scan(d) {
 }
 ['parts', 'modules', 'views', 'menus', 'shell'].forEach(d => scan(path.join(root, d)));
 const usageJson = JSON.stringify(usage).replace(/</g, '\\u003c');
+// 틀 층 보기용: 옛 화면에서 떼어 온 틀 모양(shell/old-frame-snapshot.json)이 있으면 같이 싣는다
+const frameFile = path.join(root, 'shell', 'old-frame-snapshot.json');
+const frameJson = fs.existsSync(frameFile) ? JSON.stringify(JSON.parse(fs.readFileSync(frameFile, 'utf8'))).replace(/</g, '\\u003c') : 'null';
+// 모듈 층 보기용: 부품 CSS + 모듈 CSS + 모듈 마크업(자산 자리 풀어서) + 정리표
+function readAll(d, ext) { const out = []; if (!fs.existsSync(d)) return out; for (const n of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, n.name); if (n.isDirectory()) out.push(...readAll(f, ext)); else if (n.name.endsWith(ext)) out.push(fs.readFileSync(f, 'utf8')); } return out; }
+const assetDir = path.join(root, 'parts', '자산');
+const assets = {};
+if (fs.existsSync(assetDir)) {
+  for (const n of fs.readdirSync(assetDir)) {
+    if (n.endsWith('.svg')) assets[n.replace(/\.svg$/, '')] = fs.readFileSync(path.join(assetDir, n), 'utf8').trim();
+    if (n === '아이콘.json') { const ic = JSON.parse(fs.readFileSync(path.join(assetDir, n), 'utf8')); for (const k in ic) assets['아이콘-' + k] = ic[k]; }
+  }
+}
+// 아이콘은 값(values/아이콘.json)이 원본: 안쪽 도형에 공통 svg 틀(선 굵기 · 둥근 끝)을 씌운다
+const ICON_WRAP = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+const iconFile = path.join(root, 'values', '아이콘.json');
+if (fs.existsSync(iconFile)) { const g = JSON.parse(fs.readFileSync(iconFile, 'utf8'))['아이콘'] || {}; for (const k in g) if (k[0] !== '_') assets[k] = ICON_WRAP(g[k]); }
+const modDir = path.join(root, 'modules', '입구');
+const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+const mods = {
+  css: readAll(path.join(root, 'parts'), '.css').join('\n') + '\n' + readAll(modDir, '.css').join('\n'),
+  js: rd(path.join(modDir, '모듈.js')),
+  meta: fs.existsSync(path.join(modDir, '모듈.json')) ? JSON.parse(rd(path.join(modDir, '모듈.json'))) : {},
+  data: fs.existsSync(path.join(modDir, '화면.json')) ? JSON.parse(rd(path.join(modDir, '화면.json'))) : {},
+  assets,
+  parts: fs.existsSync(path.join(root, 'parts', '부품.json')) ? JSON.parse(rd(path.join(root, 'parts', '부품.json'))) : null,
+  table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(rd(path.join(root, 'modules', '정리-입구.json'))) : null
+};
+const modsJson = JSON.stringify(mods).replace(/</g, '\\u003c');
 const tpl = fs.readFileSync(path.join(dir, 'viewer.tpl.html'), 'utf8');
-fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson));
+fs.writeFileSync(out, tpl.replace('/*DATA*/', () => json).replace('/*USAGE*/', () => usageJson).replace('/*FRAME*/', () => frameJson).replace('/*MODS*/', () => modsJson));
 console.log('사용처 찾은 이름', Object.keys(usage).length + '개');
 console.log('만듦:', out, Math.round(fs.statSync(out).size / 1024) + 'KB');

@@ -1,0 +1,3 @@
+/* 사용자 칸 부품: 아바타 + 이름 + ∨ */
+.p-사용자칸{display:inline-flex;align-items:center;gap:var(--간격-기본);padding:var(--간격-붙임) var(--간격-기본);border:0;border-radius:var(--모서리-기본);background:transparent;color:var(--뜻-글-제목);font:var(--글자꼴-본문-강조);cursor:pointer}
+.p-사용자칸 svg{width:var(--간격-묶음);height:var(--간격-묶음);color:var(--뜻-글-힌트)}

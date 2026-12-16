@@ -1,0 +1,4 @@
+/* 아이콘 칸 부품: 둥근 네모 바탕 위에 아이콘이나 글자 한 자 */
+.p-아이콘칸{display:grid;place-items:center;flex:none;width:calc(var(--간격-틀) + var(--간격-묶음));height:calc(var(--간격-틀) + var(--간격-묶음));border-radius:var(--모서리-큰);background:var(--뜻-강조-연한바탕);color:var(--뜻-강조);font:var(--글자꼴-본문소제목-강조)}
+.p-아이콘칸.정상{background:var(--뜻-상태-정상-바탕);color:var(--뜻-상태-정상-글자)}
+.p-아이콘칸 svg{width:calc(var(--간격-묶음) + var(--간격-붙임));height:calc(var(--간격-묶음) + var(--간격-붙임))}

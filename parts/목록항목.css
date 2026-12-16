@@ -1,0 +1,8 @@
+/* 목록 항목 부품: 아이콘 칸 + 이름 + 오른쪽 글 + › */
+.p-목록항목{display:flex;align-items:center;gap:var(--간격-묶음);width:100%;height:calc(var(--간격-틀) * 3);padding:0 var(--간격-묶음);border:var(--선-테두리);border-radius:var(--모서리-큰);background:var(--색-회색-1);color:var(--뜻-글-제목);font:var(--글자꼴-본문소제목-강조);text-align:left;cursor:pointer;transition:background var(--시간-빠름)}
+.p-목록항목 .이름{flex:1}
+.p-목록항목 svg{width:var(--간격-묶음);height:var(--간격-묶음);color:var(--뜻-글-힌트)}
+.p-목록항목.선택{border:var(--선-선택)}
+.p-목록항목.강조{background:var(--뜻-강조-연한바탕)}
+.p-목록항목.합계{height:calc(var(--간격-틀) * 2);border:0;background:var(--색-회색-2);font:var(--글자꼴-본문-강조)}
+.p-목록항목:hover{background:var(--색-회색-2)}

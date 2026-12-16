@@ -1,0 +1,269 @@
+{
+  "글": {
+    "이름": "글",
+    "안내": "모든 글의 바탕. 글자꼴 이름과 글 색(뜻)만 씁니다. 표지 · 타이틀 · 본문소제목 · 본문 · 세부설명, 그리고 강조.",
+    "변형": [
+      {
+        "이름": "표지",
+        "html": "<div class=\"p-표지\">학원의 하루를</div>"
+      },
+      {
+        "이름": "타이틀",
+        "html": "<div class=\"p-타이틀\">학원 관리를 시작하세요</div>"
+      },
+      {
+        "이름": "본문소제목",
+        "html": "<div class=\"p-본문소제목\">출결 · 보강</div>"
+      },
+      {
+        "이름": "본문소제목 강조",
+        "html": "<div class=\"p-본문소제목 강조\">출결 · 보강</div>"
+      },
+      {
+        "이름": "본문",
+        "html": "<div class=\"p-본문\">등원 확인부터 보강 배정까지 한 번에</div>"
+      },
+      {
+        "이름": "본문 강조",
+        "html": "<div class=\"p-본문 강조\">등원 확인부터 보강 배정까지 한 번에</div>"
+      },
+      {
+        "이름": "세부설명",
+        "html": "<div class=\"p-세부설명\">하다랩 · 학원관리</div>"
+      },
+      {
+        "이름": "세부설명 강조",
+        "html": "<div class=\"p-세부설명 강조\">하다랩 · 학원관리</div>"
+      }
+    ]
+  },
+  "아이콘칸": {
+    "이름": "아이콘 칸",
+    "안내": "둥근 네모 바탕 위에 아이콘이나 글자 한 자를 담습니다. 기본 · 정상.",
+    "변형": [
+      {
+        "이름": "기본(아이콘)",
+        "html": "<span class=\"p-아이콘칸\">{{아이콘-calendar-check}}</span>"
+      },
+      {
+        "이름": "기본(글자)",
+        "html": "<span class=\"p-아이콘칸\">가</span>"
+      },
+      {
+        "이름": "정상",
+        "html": "<span class=\"p-아이콘칸 정상\">나</span>"
+      }
+    ]
+  },
+  "단추": {
+    "이름": "단추",
+    "안내": "큰 외곽 단추와 작은 글자 단추.",
+    "변형": [
+      {
+        "이름": "단추",
+        "html": "<button class=\"p-단추\" type=\"button\">{{아이콘-grid}}전체 관 보기</button>"
+      },
+      {
+        "이름": "글자 단추",
+        "html": "<button class=\"p-글자단추\" type=\"button\">{{아이콘-camera}}사진 바꾸기</button>"
+      }
+    ]
+  },
+  "칸카드": {
+    "이름": "칸 카드",
+    "안내": "테두리와 둥근 모서리가 있는 흰 상자.",
+    "변형": [
+      {
+        "이름": "칸 카드",
+        "html": "<div class=\"p-칸카드\"><div class=\"p-본문 강조\">카드 제목</div><div class=\"p-본문\">안쪽 내용이 들어갑니다.</div></div>"
+      }
+    ]
+  },
+  "목록항목": {
+    "이름": "목록 항목",
+    "안내": "아이콘 칸 + 이름 + 오른쪽 글 + ›. 기본 · 선택 · 강조 · 합계.",
+    "변형": [
+      {
+        "이름": "기본",
+        "html": "<button class=\"p-목록항목\" type=\"button\"><span class=\"p-아이콘칸\">1</span><span class=\"이름\">1관</span>{{아이콘-chevron-right}}</button>"
+      },
+      {
+        "이름": "선택",
+        "html": "<button class=\"p-목록항목 선택\" type=\"button\"><span class=\"p-아이콘칸\">2</span><span class=\"이름\">2관</span>{{아이콘-chevron-right}}</button>"
+      },
+      {
+        "이름": "강조",
+        "html": "<button class=\"p-목록항목 강조\" type=\"button\"><span class=\"p-아이콘칸\">3</span><span class=\"이름\">3관</span><span class=\"p-세부설명\">학생 120명</span></button>"
+      },
+      {
+        "이름": "합계",
+        "html": "<button class=\"p-목록항목 합계\" type=\"button\"><span class=\"이름\">전체 관 보기</span>{{아이콘-chevron-right}}</button>"
+      }
+    ]
+  },
+  "통계상자": {
+    "이름": "통계 상자",
+    "안내": "진한 판 위에서 쓰는 반투명 숫자 상자. 세로(기본) · 가로.",
+    "바탕": "진한",
+    "변형": [
+      {
+        "이름": "세로",
+        "html": "<div class=\"p-통계상자\"><span class=\"숫자\">2</span><span class=\"이름\">관</span></div>"
+      },
+      {
+        "이름": "가로",
+        "html": "<div class=\"p-통계상자 가로\"><span class=\"숫자\">2</span><span class=\"이름\">관</span></div>"
+      }
+    ]
+  },
+  "점": {
+    "이름": "점 · 환경 표시",
+    "안내": "상태 점, 점 + 글자 표시.",
+    "변형": [
+      {
+        "이름": "점",
+        "html": "<span class=\"p-점\"></span>"
+      },
+      {
+        "이름": "환경 표시",
+        "html": "<button class=\"p-환경표시\" type=\"button\"><span class=\"p-점\"></span>작업화면 · 예시 데이터</button>"
+      }
+    ]
+  },
+  "사용자칸": {
+    "이름": "아바타 · 사용자 칸",
+    "안내": "원 안의 글자, 아바타 + 이름 + ∨.",
+    "변형": [
+      {
+        "이름": "아바타",
+        "html": "<span class=\"p-아바타\">사</span>"
+      },
+      {
+        "이름": "사용자 칸",
+        "html": "<button class=\"p-사용자칸\" type=\"button\"><span class=\"p-아바타\">사</span>사용자{{아이콘-chevron-down}}</button>"
+      }
+    ]
+  },
+  "버튼": {
+    "이름": "버튼",
+    "안내": "자주 쓰는 단추. 기본(강조색) · 테두리 · 위험 · 꺼짐. 글은 모듈이 넣습니다.",
+    "변형": [
+      {
+        "이름": "기본",
+        "html": "<button class=\"p-버튼\" type=\"button\">저장</button>"
+      },
+      {
+        "이름": "테두리",
+        "html": "<button class=\"p-버튼 테두리\" type=\"button\">취소</button>"
+      },
+      {
+        "이름": "위험",
+        "html": "<button class=\"p-버튼 위험\" type=\"button\">삭제</button>"
+      },
+      {
+        "이름": "꺼짐",
+        "html": "<button class=\"p-버튼 꺼짐\" type=\"button\">저장</button>"
+      },
+      {
+        "이름": "아이콘 + 글",
+        "html": "<button class=\"p-버튼\" type=\"button\">{{아이콘-camera}}사진 바꾸기</button>"
+      }
+    ]
+  },
+  "칩": {
+    "이름": "칩 · 꼬리표 · 상태",
+    "안내": "상태 색 묶음을 그대로 따릅니다. 칩 6톤, 꼬리표(개수), 점 + 글 상태 표시.",
+    "변형": [
+      {
+        "이름": "칩 기본",
+        "html": "<span class=\"p-칩\">수학 A반</span>"
+      },
+      {
+        "이름": "칩 새로움",
+        "html": "<span class=\"p-칩 새로움\">새로움</span>"
+      },
+      {
+        "이름": "칩 정상",
+        "html": "<span class=\"p-칩 정상\">정상</span>"
+      },
+      {
+        "이름": "칩 완료",
+        "html": "<span class=\"p-칩 완료\">완료</span>"
+      },
+      {
+        "이름": "칩 경고",
+        "html": "<span class=\"p-칩 경고\">경고</span>"
+      },
+      {
+        "이름": "칩 끝",
+        "html": "<span class=\"p-칩 끝\">끝</span>"
+      },
+      {
+        "이름": "칩 비활성",
+        "html": "<span class=\"p-칩 비활성\">비활성</span>"
+      },
+      {
+        "이름": "꼬리표",
+        "html": "<span class=\"p-꼬리표\">3</span>"
+      },
+      {
+        "이름": "꼬리표 경고",
+        "html": "<span class=\"p-꼬리표 경고\">!</span>"
+      },
+      {
+        "이름": "상태 표시",
+        "html": "<span class=\"p-상태 정상\">수강 중</span>"
+      },
+      {
+        "이름": "상태 표시 경고",
+        "html": "<span class=\"p-상태 경고\">납부 대기</span>"
+      }
+    ]
+  },
+  "입력칸": {
+    "이름": "입력 칸",
+    "안내": "이름 + 칸 + 안내/오류 글. 칸을 누르면 초점 선, 오류는 위험 색.",
+    "변형": [
+      {
+        "이름": "기본",
+        "html": "<div class=\"p-입력칸\"><span class=\"이름\">학생 이름</span><div class=\"칸\">김하나</div></div>"
+      },
+      {
+        "이름": "힌트",
+        "html": "<div class=\"p-입력칸\"><span class=\"이름\">연락처</span><div class=\"칸 힌트\">010-0000-0000</div><span class=\"글\">숫자만 입력하세요.</span></div>"
+      },
+      {
+        "이름": "오류",
+        "html": "<div class=\"p-입력칸 오류\"><span class=\"이름\">생년월일</span><div class=\"칸\">2010-13-40</div><span class=\"글\">날짜 모양이 맞지 않습니다.</span></div>"
+      }
+    ]
+  },
+  "정보카드": {
+    "이름": "정보 카드",
+    "안내": "머리(제목 + 오른쪽 글) · 큰 숫자 · 줄 목록. 학생 · 클래스 · 직원 카드의 공통 바탕.",
+    "변형": [
+      {
+        "이름": "숫자 + 줄 목록",
+        "html": "<div class=\"p-정보카드\"><div class=\"머리\"><span class=\"제목\">이번 달 수강료</span><span class=\"p-칩 정상\">정상</span></div><div class=\"숫자\">1,250,000<span class=\"단위\">원</span></div><ul class=\"줄목록\"><li class=\"줄\"><span>납부 완료</span><span class=\"값\">1,100,000원</span></li><li class=\"줄\"><span>미납</span><span class=\"값\">150,000원</span></li><li class=\"줄\"><span>다음 납부일</span><span class=\"값\">12월 28일</span></li></ul></div>"
+      },
+      {
+        "이름": "머리 + 줄 목록",
+        "html": "<div class=\"p-정보카드\"><div class=\"머리\"><span class=\"제목\">중2 수학 A반</span><span class=\"p-세부설명\">월 · 수</span></div><ul class=\"줄목록\"><li class=\"줄\"><span>담당</span><span class=\"값\">김서연</span></li><li class=\"줄\"><span>시간</span><span class=\"값\">16:00 ~ 17:30</span></li><li class=\"줄\"><span>인원</span><span class=\"값\">12명</span></li></ul></div>"
+      }
+    ]
+  },
+  "빈상태": {
+    "이름": "빈 상태",
+    "안내": "내용이 없을 때 보여 주는 가운데 모음. 아이콘 칸 + 제목 + 안내 + 단추.",
+    "변형": [
+      {
+        "이름": "단추 있음",
+        "html": "<div class=\"p-빈상태\"><span class=\"p-아이콘칸\">{{아이콘-책}}</span><div class=\"제목\">아직 수업이 없습니다</div><div class=\"안내\">수업을 추가하면 여기에 보입니다.</div><button class=\"p-버튼\" type=\"button\">수업 추가</button></div>"
+      },
+      {
+        "이름": "단추 없음",
+        "html": "<div class=\"p-빈상태\"><span class=\"p-아이콘칸\">{{아이콘-message-square}}</span><div class=\"제목\">새 알림이 없습니다</div><div class=\"안내\">알림이 오면 여기에 보입니다.</div></div>"
+      }
+    ]
+  }
+}
