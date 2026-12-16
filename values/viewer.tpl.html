@@ -21,6 +21,7 @@
   --ui-code:#2A2A2F; --ui-checker-a:#2B2B30; --ui-checker-b:#38383E; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+body.fitv{padding-bottom:0!important;margin-bottom:0!important}
 body{background:var(--ui-bg);color:var(--ui-fg);font-family:var(--font-ui);font-size:14px;line-height:1.5;
   padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
@@ -744,7 +745,7 @@ function renderLayers(){
 }
 var ctxTarget=null, cameFrom=null, cameStack=[], showLayers=false;
 function ctxAdd(n,lv){ if(lv===3){ document.getElementById('ctx3row').hidden=false; document.getElementById('ctx3').appendChild(n); } else document.getElementById('ctx2').appendChild(n); }
-function showLayer(){
+function showLayer(){ document.body.classList.remove('fitv');
   var isV=(curLayer==='값'); document.getElementById('L-값').hidden=!isV; var o=document.getElementById('L-other'); o.hidden=isV;
   if(!isV){ document.body.classList.remove('dopen'); document.getElementById('drawer').hidden=true;
     var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent=''; o.className='wrap'+((l.frame||l.mods||l.board||l.menu)?' wide':'');
@@ -1381,6 +1382,7 @@ function modulesView(){
     window.__drawList=drawList; drawList(); drawEdit(); formWrap.appendChild(lp);
   } else { formWrap.appendChild(formHost); buildForm(EX[cm]); }
   var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='JSON으로 고치기(고급)'; jd.appendChild(jsum); if(!isP){ jed=jsonEditor(EX[cm],function(v){ draw(v); buildForm(v); }); jd.appendChild(jed); formWrap.appendChild(jd); } setLeftTab('입력 내용');
+  document.body.classList.add('fitv'); /* 편집기가 화면 높이를 채우므로 페이지 아래 여백을 없애 페이지 스크롤이 생기지 않게 한다 */
   var cv=el('div'); cv.style.cssText='display:grid;grid-template-columns:'+(isP?'240px minmax(0,1fr) 320px':'64px 340px minmax(0,1fr)')+';height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
   side.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;border-right:1px solid var(--ui-line);min-width:0'; sideT.style.cssText='font-size:13px;padding-bottom:4px;border-bottom:1px solid var(--ui-line)';
   side.appendChild(sideT); side.appendChild(insp); side.appendChild(elP); side.appendChild(formWrap); side.appendChild(info);
