@@ -821,7 +821,7 @@ function mvBox(html,w,h){
   var host=el('div','mvhost'); var mv=el('div','mv'); mv.style.width=w?w+'px':'fit-content'; mv.style.height=h+'px'; if(w) mv.setAttribute('data-폭',widthBand(w)); mv.innerHTML=html;
   var tm=tokenMap(); Object.keys(tm).forEach(function(k){ mv.style.setProperty(k,tm[k]); });
   mv.style.fontFamily='var(--글꼴-기본)'; host.appendChild(mv);
-  var css=document.createElement('style'); css.textContent=MODS.css+'\n'+modOvCss(); host.appendChild(css); return host;
+  var css=document.createElement('style'); css.textContent=MODS.css+'\n'+userPartCss()+'\n'+modOvCss(); host.appendChild(css); return host;
 }
 /* 입력 묶음 글(JSON)을 고치면 바로 다시 그리는 작은 칸 */
 function jsonEditor(obj,onChange){
@@ -866,6 +866,14 @@ function wrapModule(name,html){
   if(name==='입구소개판'||name==='관사진판') return '<div class="m-입구 m-단독">'+html+'</div>';
   return '<div class="m-입구 m-단독"><section class="m-입구판">'+html+'</section></div>';
 }
+var USERPARTS=[]; try{ USERPARTS=JSON.parse(localStorage.getItem('hada-user-parts-v1')||'[]')||[]; }catch(e){ USERPARTS=[]; }
+function userPartsSave(){ try{ localStorage.setItem('hada-user-parts-v1',JSON.stringify(USERPARTS)); }catch(e){} }
+var BPROPS=[['글자꼴','font','글자꼴-'],['글 색','color','뜻-'],['바탕','background','뜻-'],['모서리','border-radius','모서리-'],['선','border','선-'],['안쪽 여백','padding','간격-']];
+function tokenNames(prefix){ var tm=tokenMap(), out=[]; Object.keys(tm).forEach(function(k){ var n=k.slice(2); if(prefix==='뜻-'){ if(n.indexOf('뜻-')===0||n.indexOf('색-')===0) out.push(n); } else if(n.indexOf(prefix)===0) out.push(n); }); return out; }
+function familyClass(code){ var f=null; if(MODS&&MODS.parts) Object.keys(MODS.parts).forEach(function(k){ var P=MODS.parts[k]; if(P['코드']===code&&P['조립']){ var m=/class="(p-[^"\s]+)/.exec(P['조립']['템플릿']); if(m) f=m[1]; } }); return f||('p-'+code); }
+function userDecls(u){ var o=''; BPROPS.forEach(function(b){ var v=(u.값||{})[b[0]]; if(v) o+=b[1]+':var(--'+v+');'; }); if((u.값||{})['정렬']) o+='text-align:'+u.값['정렬']+';'; return o; }
+function userPartCss(){ var out=''; USERPARTS.forEach(function(u){ out+='.mv .'+familyClass(u.code)+'.'+u.style+'{'+userDecls(u)+'}\n'; }); return out; }
+function userStyles(code){ return USERPARTS.filter(function(u){return u.code===code;}).map(function(u){return u.style;}); }
 var entrySel={}, pstate={};
 function partEntries(k){ var P=MODS.parts[k]; if(P['조립']) return ['기본','고정','명세']; return (P['변형']||[]).map(function(v){ return v['이름']; }); }
 function partAsset(h){ return h.replace(/\{\{([^}]+)\}\}/g,function(_,n){ return (MODS.assets||{})[n]||''; }); }
@@ -876,12 +884,33 @@ function partAssembled(k,mode){ var P=MODS.parts[k], A0=P['조립'], st=partStat
   var tag=mode==='기본'?'기본 · 칸이 예시 글':(mode==='고정'?'🔒 고정 · 글을 직접 적음':'⇄ 명세 · ⟦명세:'+st['경로']+'⟧ → 시험값');
   return '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="font:12px sans-serif;color:#777">'+k2label(k)+' - '+mode+'  ('+tag+')</span>'+h+'</div>'; }
 function k2label(k){ var P=MODS.parts[k]; return (P['코드']||'')+' '+(P['이름']||k); }
-function partHtml(k){ var P=MODS.parts[k]; var dark=P['바탕']==='진한'; var sel=entrySel[k]||'전체'; var inner='';
-  if(P['조립']){ var ms=(sel==='전체')?['기본','고정','명세']:[sel]; ms.forEach(function(m){ inner+=partAssembled(k,m); }); }
-  else { (P['변형']||[]).forEach(function(v){ if(sel!=='전체'&&sel!==v['이름']) return; inner+='<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="font:12px sans-serif;color:'+(dark?'#fff':'#777')+'">'+k2label(k)+' - '+v['이름']+'</span>'+partAsset(v['html'])+'</div>'; }); }
+function partHtml(k){ var P=MODS.parts[k]; var dark=P['바탕']==='진한'; var sel=entrySel[k]||partEntries(k)[0]; var inner='';
+  if(P['조립']){ inner+=partAssembled(k,sel); }
+  else { (P['변형']||[]).forEach(function(v){ if(sel!==v['이름']) return; inner+='<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="font:12px sans-serif;color:'+(dark?'#fff':'#777')+'">'+k2label(k)+' - '+v['이름']+'</span>'+partAsset(v['html'])+'</div>'; }); }
   return '<div class="샘플판" style="display:flex;flex-direction:column;gap:16px;padding:20px'+(dark?';background:var(--뜻-강조)':'')+'">'+inner+'</div>'; }
+/* 부품 만들기: 값을 골라 부품 하나(변형)를 만들고 'P01-표지' 같은 이름을 붙인다 */
+function builderView(){
+  var box=el('div'); box.style.cssText='display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start';
+  var st={이름:'P01-표지',값:{},글:'환영합니다'}, msg=el('div','pv-note','');
+  var form=el('div','panel'); form.style.cssText='padding:14px;display:flex;flex-direction:column;gap:10px';
+  form.appendChild(el('strong',null,'값을 골라 부품 만들기')); form.appendChild(el('div','pv-note','값 이름을 고르면 오른쪽 미리보기가 바로 바뀝니다. 이름은 코드-이름 꼴(예: P01-표지)이고, P01은 부품 코드입니다.'));
+  var nl=el('label'); nl.style.cssText='display:flex;flex-direction:column;gap:2px'; nl.appendChild(el('span','pv-note','이름(코드-이름)')); var ni=document.createElement('input'); ni.value=st.이름; ni.oninput=function(){ st.이름=ni.value; }; nl.appendChild(ni); form.appendChild(nl);
+  var prev=el('div'); 
+  function redraw(){ var css=userDecls({값:st.값}); var h='<div style="padding:24px"><div style="display:inline-block;'+css.replace(/;/g,';')+'">'+st.글.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];})+'</div></div>'; prev.textContent=''; var hb=mvBox(h,0,0); hb.querySelector('.mv').style.height='auto'; hb.querySelector('.mv').style.minHeight='120px'; prev.appendChild(hb); }
+  BPROPS.forEach(function(b){ var row=el('label'); row.style.cssText='display:flex;flex-direction:column;gap:2px'; row.appendChild(el('span','pv-note',b[0])); var sl=document.createElement('select'); var o0=document.createElement('option'); o0.value=''; o0.textContent='(고르지 않음)'; sl.appendChild(o0); tokenNames(b[2]).forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; sl.appendChild(o); }); sl.onchange=function(){ if(sl.value) st.값[b[0]]=sl.value; else delete st.값[b[0]]; redraw(); }; row.appendChild(sl); form.appendChild(row); });
+  var al=el('label'); al.style.cssText='display:flex;flex-direction:column;gap:2px'; al.appendChild(el('span','pv-note','정렬')); var as=document.createElement('select'); [['','(고르지 않음)'],['left','왼쪽'],['center','가운데'],['right','오른쪽']].forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; as.appendChild(op); }); as.onchange=function(){ if(as.value) st.값['정렬']=as.value; else delete st.값['정렬']; redraw(); }; al.appendChild(as); form.appendChild(al);
+  var tl=el('label'); tl.style.cssText='display:flex;flex-direction:column;gap:2px'; tl.appendChild(el('span','pv-note','미리보기 글')); var ti=document.createElement('input'); ti.value=st.글; ti.oninput=function(){ st.글=ti.value; redraw(); }; tl.appendChild(ti); form.appendChild(tl);
+  var save=el('button','primary','저장'); save.type='button';
+  var listBox=el('div','panel'); listBox.style.cssText='padding:14px;display:flex;flex-direction:column;gap:8px';
+  function drawSaved(){ listBox.textContent=''; listBox.appendChild(el('strong',null,'만든 부품 '+USERPARTS.length+'개')); if(!USERPARTS.length) listBox.appendChild(el('div','pv-note','아직 없습니다.')); USERPARTS.forEach(function(u,ix){ var r=el('div'); r.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap'; r.appendChild(el('strong',null,u.code+'-'+u.style)); r.appendChild(el('span','pv-note',Object.keys(u.값||{}).map(function(k){return k+':'+u.값[k];}).join(' · '))); var ld=el('button',null,'불러오기'); ld.type='button'; ld.onclick=function(){ st.이름=u.code+'-'+u.style; st.값=JSON.parse(JSON.stringify(u.값||{})); ni.value=st.이름; redraw(); toast('불러왔습니다. 값 칸은 다시 골라 주세요'); }; var dl=el('button',null,'지우기'); dl.type='button'; dl.onclick=function(){ USERPARTS.splice(ix,1); userPartsSave(); drawSaved(); redraw(); }; r.appendChild(ld); r.appendChild(dl); listBox.appendChild(r); }); }
+  save.onclick=function(){ var m=/^(P\d{2})-([가-힣A-Za-z0-9]+)$/.exec(st.이름.trim()); if(!m){ msg.textContent='이름은 P01-표지 꼴이어야 합니다(P + 숫자 두 자리, -, 이름).'; msg.style.color='#B4231F'; return; } if(!Object.keys(st.값).length){ msg.textContent='값을 하나 이상 골라 주세요.'; msg.style.color='#B4231F'; return; } var ex=USERPARTS.filter(function(u){return u.code===m[1]&&u.style===m[2];})[0]; var rec={code:m[1],style:m[2],값:JSON.parse(JSON.stringify(st.값))}; if(ex) USERPARTS[USERPARTS.indexOf(ex)]=rec; else USERPARTS.push(rec); userPartsSave(); msg.textContent=''; toast('저장했습니다: '+m[1]+'-'+m[2]); drawSaved(); };
+  form.appendChild(save); form.appendChild(msg);
+  var right=el('div'); right.style.cssText='display:flex;flex-direction:column;gap:12px;min-width:0'; right.appendChild(prev); right.appendChild(listBox);
+  box.appendChild(form); box.appendChild(right); drawSaved(); redraw(); return box;
+}
 function modulesView(){
   var isP=(curLayer==='부품'); var mtab=isP?'모듈 보기':(modTab==='정리표'?'정리표':'모듈 보기'); var cm=isP?partName:modName; if(!isP && MODS && MODS.meta){ var pk=el('div','subnav'); Object.keys(MODS.meta).forEach(function(n){ var b=el('button',null,codeName(MODS.meta[n]&&MODS.meta[n]['코드'],(MODS.meta[n]&&MODS.meta[n]['이름'])||n)); b.type='button'; b.setAttribute('aria-selected',String(n===modName&&mtab!=='정리표')); b.onclick=function(){ modName=n; modTab='모듈 보기'; showLayer(); }; pk.appendChild(b); }); var tb0=el('button',null,'정리표'); tb0.type='button'; tb0.setAttribute('aria-selected',String(mtab==='정리표')); tb0.onclick=function(){ modTab='정리표'; showLayer(); }; pk.appendChild(tb0); ctxAdd(pk,2); }
+  if(isP){ var pp=el('div','subnav'); Object.keys(MODS.parts).forEach(function(n){ var b=el('button',null,codeName(MODS.parts[n]['코드'],MODS.parts[n]['이름']||n)); b.type='button'; b.setAttribute('aria-selected',String(n===cm)); b.onclick=function(){ partName=n; showLayer(); }; pp.appendChild(b); }); var bb=el('button',null,'＋ 부품 만들기'); bb.type='button'; bb.setAttribute('aria-selected',String(cm==='__만들기')); bb.onclick=function(){ partName='__만들기'; showLayer(); }; pp.appendChild(bb); ctxAdd(pp,2); if(cm==='__만들기') return builderView(); }
   var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='14px';
   if(!MODS||!MOD||(isP&&!MODS.parts)){ box.appendChild(el('div','pv-note','모듈 파일이 없습니다.')); return box; }
   var sub=el('div','subnav'); ['차이','모듈 보기','옛 묶음 부품','정리표'].forEach(function(n){ var b=el('button',null,n); b.type='button'; b.setAttribute('aria-selected',String(n===modTab)); b.onclick=function(){ modTab=n; showLayer(); }; sub.appendChild(b); }); 
@@ -906,7 +935,7 @@ function modulesView(){
   /* 모듈 보기: 모듈 하나를 고르고, 입력 묶음을 고치면 그 모듈이 바로 바뀐다 */
   var D=MODS.data||{}, META=MODS.meta||{}, EX={ '입구소개판':D['로그인'].왼쪽.입력, '로그인칸':D['로그인'].오른쪽.입력, '관사진판':D['관 고르기'].왼쪽.입력, '관선택목록':D['관 고르기'].오른쪽.입력, '입구상단줄':D['관 고르기'].상단줄 };
   if(isP){ META=MODS.parts; EX={}; Object.keys(META).forEach(function(k){ EX[k]=''; }); } if(!(cm in EX)) cm=Object.keys(EX)[0];
-  var names=Object.keys(EX); var pick=el('div','subnav'); names.forEach(function(n){ var b=el('button',null,codeName(META[n]&&META[n]['코드'],(META[n]&&META[n]['이름'])||n)); b.type='button'; b.setAttribute('aria-selected',String(n===cm&&mtab!=='정리표')); b.onclick=function(){ if(isP) partName=n; else { modName=n; modTab='모듈 보기'; } showLayer(); }; pick.appendChild(b); }); if(isP) ctxAdd(pick,2);
+  var names=Object.keys(EX); var pick=el('div','subnav'); names.forEach(function(n){ var b=el('button',null,codeName(META[n]&&META[n]['코드'],(META[n]&&META[n]['이름'])||n)); b.type='button'; b.setAttribute('aria-selected',String(n===cm&&mtab!=='정리표')); b.onclick=function(){ if(isP) partName=n; else { modName=n; modTab='모듈 보기'; } showLayer(); }; pick.appendChild(b); }); 
   var mi=META[cm]||{}; box.appendChild(el('div','pv-note','【'+codeName(mi['코드'],mi['이름']||cm)+'】 '+(mi['안내']||'')+(mi['입력']?'  입력: '+mi['입력']:'')));
   box.appendChild(el('div','pv-note','그림 위에 마우스를 올리면 부품이 차지하는 칸이 나옵니다. 누르면 왼쪽에 글 · 선 · 간격 정보가 나오고 값 이름을 골라 바로 바꿀 수 있습니다.'));
   var row=el('div'); row.style.display='grid'; row.style.gridTemplateColumns='minmax(260px,380px) minmax(0,1fr)'; row.style.gap='14px'; row.style.alignItems='start';
@@ -1006,13 +1035,13 @@ function modulesView(){
   if(isP){
     /* 리스트: 이 부품의 구성(기본 · 고정 · 명세 또는 변형)을 하나씩 골라 그것만 다듬는다 */
     var lp=el('div'); lp.style.cssText='display:flex;flex-direction:column;gap:10px';
-    var drawList=function(){ lp.textContent=''; var P0=MODS.parts[cm], ents=['전체'].concat(partEntries(cm)), cur0=entrySel[cm]||'전체';
+    var drawList=function(){ lp.textContent=''; var P0=MODS.parts[cm], ents=partEntries(cm), cur0=entrySel[cm]||ents[0];
       lp.appendChild(el('strong',null,(P0['코드']||'')+' '+(P0['이름']||cm)));
       var lst=el('div'); lst.style.cssText='display:flex;flex-direction:column;gap:4px';
       ents.forEach(function(en){ var b=el('button',null,(P0['코드']||'')+' '+(P0['이름']||cm)+' - '+en); b.type='button'; b.style.cssText='text-align:left;padding:7px 10px;border-radius:8px'; b.setAttribute('aria-pressed',String(en===cur0)); if(en===cur0){ b.style.background='var(--ui-accent)'; b.style.color='#fff'; } b.onclick=function(){ entrySel[cm]=en; drawList(); draw(); }; lst.appendChild(b); });
       lp.appendChild(lst);
       if(P0['조립']){ var st=partState(cm); lp.appendChild(el('div','pv-note','속성: 이 부품이 어떤 모양이 될지 고릅니다. 글(칸)은 기본 · 고정 · 명세 중 하나로 들어옵니다.'));
-        P0['조립']['속성'].forEach(function(a){ var row=el('label'); row.style.cssText='display:flex;gap:8px;align-items:center'; row.appendChild(el('span',null,a['이름'])); if(a['선택']){ var sl=document.createElement('select'); a['선택'].forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; if(st[a['이름']]===o) op.selected=true; sl.appendChild(op); }); sl.onchange=function(){ st[a['이름']]=sl.value; draw(); }; row.appendChild(sl); } else { var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!st[a['이름']]; cb.onchange=function(){ st[a['이름']]=cb.checked; draw(); }; row.appendChild(cb); } lp.appendChild(row); });
+        P0['조립']['속성'].forEach(function(a){ var row=el('label'); row.style.cssText='display:flex;gap:8px;align-items:center'; row.appendChild(el('span',null,a['이름'])); if(a['선택']){ var sl=document.createElement('select'); var opts0=a['선택'].slice(); if(a['이름']==='종류') userStyles(P0['코드']).forEach(function(q){ if(opts0.indexOf(q)<0) opts0.push(q); }); opts0.forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; if(st[a['이름']]===o) op.selected=true; sl.appendChild(op); }); sl.onchange=function(){ st[a['이름']]=sl.value; draw(); }; row.appendChild(sl); } else { var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!st[a['이름']]; cb.onchange=function(){ st[a['이름']]=cb.checked; draw(); }; row.appendChild(cb); } lp.appendChild(row); });
         var f1=el('label'); f1.style.cssText='display:flex;flex-direction:column;gap:2px'; f1.appendChild(el('span','pv-note','🔒 고정 글(고정에서 쓰는 글)')); var i1=document.createElement('input'); i1.value=st['고정글']; i1.oninput=function(){ st['고정글']=i1.value; draw(); }; f1.appendChild(i1); lp.appendChild(f1);
         var f2=el('label'); f2.style.cssText='display:flex;flex-direction:column;gap:2px'; f2.appendChild(el('span','pv-note','⇄ 명세 경로(서버 이름 그대로)')); var i2=document.createElement('input'); i2.value=st['경로']; i2.oninput=function(){ st['경로']=i2.value; draw(); }; f2.appendChild(i2); lp.appendChild(f2);
         var f3=el('label'); f3.style.cssText='display:flex;flex-direction:column;gap:2px'; f3.appendChild(el('span','pv-note','시험값(명세에서 왔다고 치는 글)')); var i3=document.createElement('input'); i3.value=st['시험값']; i3.oninput=function(){ st['시험값']=i3.value; draw(); }; f3.appendChild(i3); lp.appendChild(f3);
