@@ -19,7 +19,7 @@ function scan(d) {
     if (!/\.(html|js|cjs|css|json|txt|md)$/.test(n.name)) continue;
     const rel = path.relative(root, f).split(path.sep).join('/');
     fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-      for (const m of line.matchAll(/⟦값:([^|⟧]+)/g)) (usage[m[1]] = usage[m[1]] || []).push({ file: rel, line: i + 1 });
+      for (const m of line.matchAll(/⟦값:([^|⟧\/]+)(?:\/(\d+))?/g)) { for (const nm of [m[1], m[2] ? '투명-' + m[2] : null]) if (nm) (usage[nm] = usage[nm] || []).push({ file: rel, line: i + 1 }); }
     });
   }
 }

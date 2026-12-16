@@ -196,7 +196,7 @@ var TABS = [
   {id:'효과', label:'겹침·그림자·시간', file:'겹침-그림자-시간'}, {id:'뜻', label:'뜻', file:'뜻'}, {id:'조각', label:'조각', file:'조각'}
 ];
 /* 이름 규칙: 이 종류는 앞 글자가 정해져 있어 직접 적지 않는다(자동으로 붙음). 간격·모서리는 숫자만으로 된 이름을 새로 만들지 않는다 */
-var PREFIX = {'글자꼴':'글자꼴-','글꼴':'글꼴-','간격':'간격-','모서리':'모서리-','선':'선-','층':'층-','그림자':'그림자-','시간':'시간-'};
+var PREFIX = {'글자꼴':'글자꼴-','글꼴':'글꼴-','간격':'간격-','모서리':'모서리-','선':'선-','층':'층-','그림자':'그림자-','시간':'시간-','투명':'투명-'};
 var NO_NUMBER = {'간격':1,'모서리':1};
 function checkSuffix(g,suf){
   var p=PREFIX[g]; suf=suf.trim();
@@ -225,8 +225,13 @@ function colorOf(name, depth){
 }
 function resolve(s, depth){
   depth=depth||0; if(typeof s!=='string'||depth>4) return s;
-  return s.replace(/⟦값:([^|⟧]+)(\|[^⟧]*)?⟧/g,function(m,n){ var r=findByName(n); if(!r) return m; return resolve(String(r.g==='색'||r.g==='투명'?r.v:r.v),depth+1); });
+  return s.replace(/⟦값:([^|⟧\/]+)(?:\/(\d+))?(\|[^⟧]*)?⟧/g,function(m,n,st){
+    var r=findByName(n); if(!r) return m;
+    var base=resolve(String(r.v),depth+1);
+    if(st){ var a=eff('투명','투명-'+st); if(a===undefined) return m; return withAlpha(colorOf(n),a); }
+    return base; });
 }
+function withAlpha(hex,a){ var h=String(hex); if(!/^#[0-9a-fA-F]{6}$/.test(h)) return h; return 'rgba('+parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16)+','+a+')'; }
 function px(g,k){ var v=eff(g,k); return (typeof v==='number')?v+'px':String(v); }
 function lineCss(k){
   var o=eff('선',k); if(!o||typeof o!=='object') return '1px solid #ccc';
@@ -284,7 +289,8 @@ function isChanged(g,k){ return !!((over[g] && k in over[g]) || (ren[g] && k in 
 function previewFor(g,k,v){
   var w=el('div','pvw');
   var name=k;
-  if(g==='색'||g==='투명'){ var sw=el('span','sw'); var i=el('i'); i.style.background=(g==='색'?v:resolve(v)); sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
+  if(g==='색'){ var sw=el('span','sw'); var i=el('i'); i.style.background=v; sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
+  else if(g==='투명'){ var swt=el('span','sw'); var it=el('i'); it.style.background=withAlpha(colorOf('회색-9'),v); swt.appendChild(it); w.appendChild(swt); w.appendChild(el('span','val',Math.round(v*100)+'%')); }
   else if(g==='뜻'){ var sw2=el('span','sw'); var i2=el('i'); i2.style.background=colorOf(v); sw2.appendChild(i2); w.appendChild(sw2); w.appendChild(el('span','val','→ '+nameOf('색',v)+' · '+colorOf(v))); }
   else if(g==='간격'){ var b=el('span','bar'); b.style.width=Math.min(v,200)+'px'; w.appendChild(b); w.appendChild(el('span','val',v+'px')); }
   else if(g==='모서리'){ var bx=el('span','box'); bx.style.borderRadius=Math.min(v,999)+'px'; w.appendChild(bx); w.appendChild(el('span','val',v+'px')); }
@@ -311,8 +317,8 @@ function editorFor(g,k,v,rerender){
     t.addEventListener('input',function(){ if(/^#[0-9a-fA-F]{6}$/.test(t.value)) c.value=t.value.toLowerCase(); refreshRow(); });
     ed.appendChild(c); ed.appendChild(t);
   } else if(g==='뜻'){ ed.appendChild(colorSelect(v,function(x){ setVal(g,k,x); refreshRow(); }));
-  } else if(g==='간격'||g==='모서리'||g==='폭'||g==='층'){
-    ed.appendChild(numInput(v,function(n){ setVal(g,k,n); refreshRow(); })); if(UNIT[g]) ed.appendChild(el('span','val',UNIT[g]));
+  } else if(g==='간격'||g==='모서리'||g==='폭'||g==='층'||g==='투명'){
+    var ni0=numInput(v,function(n){ if(g==='투명'&&(n<0||n>1)) return; setVal(g,k,n); refreshRow(); }, g==='투명'?0.05:null); ed.appendChild(ni0); if(UNIT[g]) ed.appendChild(el('span','val',UNIT[g])); if(g==='투명') ed.appendChild(el('span','val','0~1 (1 = 불투명)'));
   } else if(g==='글자꼴'){
     [['크기',1],['굵기',100],['줄높이',0.05]].forEach(function(f){ var lab=el('label',null,f[0]); lab.appendChild(numInput(v[f[0]],function(n){ var o=Object.assign({},eff(g,k)); o[f[0]]=n; setVal(g,k,o); refreshRow(); },f[1])); ed.appendChild(lab); });
   } else if(g==='선'){
