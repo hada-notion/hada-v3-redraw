@@ -356,7 +356,7 @@ function applyPreview(){
     var o=fontObj(p[1]); set(p[0]+'-크기',(o['크기']||14)+'px'); set(p[0]+'-굵기',o['굵기']||400); set(p[0]+'-줄',o['줄높이']||1.5);
   });
   set('v-bg', '#F5F5F3');
-  if(typeof curLayer!=='undefined' && (curLayer==='모듈'||curLayer==='틀') && document.querySelector('.mv')){ var tm2=tokenMap(); [].forEach.call(document.querySelectorAll('.mv'),function(mv2){ Object.keys(tm2).forEach(function(k){ mv2.style.setProperty(k,tm2[k]); }); }); }
+  if(typeof curLayer!=='undefined' && (curLayer==='모듈'||curLayer==='부품'||curLayer==='틀') && document.querySelector('.mv')){ var tm2=tokenMap(); [].forEach.call(document.querySelectorAll('.mv'),function(mv2){ Object.keys(tm2).forEach(function(k){ mv2.style.setProperty(k,tm2[k]); }); }); }
   var st=document.getElementById('pvStatus'); if(st){ st.textContent=''; ['새로움','정상','완료','경고','끝','비활성'].forEach(function(n){ var b=eff('뜻','상태-'+n); if(!b||typeof b!=='object') return; var s=document.createElement('span'); s.className='pv-st'; s.style.background=colorOf(b['바탕']); s.style.color=colorOf(b['글자']); var d=document.createElement('i'); d.style.background=colorOf(b['점']); s.appendChild(d); s.appendChild(document.createTextNode(n)); st.appendChild(s); }); }
   var n=0; for(var g in over) n+=Object.keys(over[g]).length; for(var gr in ren) n+=Object.keys(ren[gr]).length;
   document.getElementById('pvInfo').textContent = n? ('바꾼 값 '+n+'개 적용 중'):'바꾼 값 없음(기본 값)';
@@ -678,6 +678,7 @@ window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice
 /* 맨 위 층 이동: 값 · 모듈 · 보기 · 메뉴 · 틀 (값 말고는 아직 비어 있어서 자리와 설명만 둔다) */
 var LAYERS=[
  {id:'값',st:'완료',body:null},
+ {id:'부품',st:'8묶음',mods:true,what:'가장 작은 조각 — 글, 아이콘 칸, 단추, 칸 카드, 목록 항목, 통계 상자, 점, 아바타. 값 이름만 써서 모양을 정하고, 글은 모듈이 넣습니다.',uses:'값(이름만)',dir:'parts/',next:'부품을 고치면 모든 모듈이 같이 바뀝니다.'},
  {id:'모듈',st:'입구 2개',mods:true,what:'도구와 창 같은 동작 한 덩어리 — 빠른 거름, 추가 자리, 보조창 열기, 머리 줄, 단 3택 등.',uses:'부품 · 값(이름만)',dir:'modules/',next:'첫 모듈 = 빠른 거름. 필터 창에서 속성을 칩으로 고정(최대 3).'},
  {id:'보기',st:'비어 있음',what:'데이터를 보여 주는 방식 — 표, 목록, 카드(갤러리), 캘린더, 피드.',uses:'모듈 · 부품 · 값(이름만)',dir:'views/',next:'모듈이 몇 개 만들어진 뒤에 시작.'},
  {id:'메뉴',st:'비어 있음',what:'메뉴마다 어떤 보기와 모듈을 쓸지 이름으로 고르는 선언(spec). 직접 그리지 않는다.',uses:'보기 · 모듈 이름',dir:'menus/',next:'보기가 만들어진 뒤에 시작.'},
@@ -720,7 +721,7 @@ function showLayer(){
 
 /* 모듈 층: 부품 · 모듈을 값 이름(var)만으로 그린다. 값 탭에서 고친 값이 바로 반영되게 현재 값으로 변수를 만든다 */
 var MODS=null; try{ MODS=JSON.parse(document.getElementById('mods').textContent); }catch(e){ MODS=null; }
-var modTab='차이', modName='입구소개판', MOD=null;
+var modTab='차이', modName='입구소개판', partName='글', MOD=null;
 try{ if(MODS&&MODS.js) MOD=new Function('ASSETS',MODS.js)(MODS.assets||{}); }catch(e){ MOD=null; }
 function tokenMap(){
   var m={}, put=function(k,v){ m['--'+k]=v; };
@@ -740,7 +741,7 @@ function tokenMap(){
 var MODOV={}; try{ MODOV=JSON.parse(localStorage.getItem('hada-mod-ov-v1')||'{}')||{}; }catch(e){ MODOV={}; }
 function modOvSave(){ try{ localStorage.setItem('hada-mod-ov-v1',JSON.stringify(MODOV)); }catch(e){} }
 /* 부품 모양을 값 이름으로 다시 고른 것(모듈별 · 부품별 · 속성별). 값 이름만 저장한다 */
-function modOvCss(){ var out=''; Object.keys(MODOV).forEach(function(m){ Object.keys(MODOV[m]).forEach(function(c){ Object.keys(MODOV[m][c]).forEach(function(pr){ var v=MODOV[m][c][pr]; if(!v) return; out+='.mv [data-모듈="'+m+'"] .'+c+',.mv [data-모듈="'+m+'"].'+c+'{'+pr+':'+(v.charAt(0)==='='?v.slice(1):'var(--'+v+')')+' !important}\n'; }); }); }); return out; }
+function modOvCss(){ var out=''; Object.keys(MODOV).forEach(function(m){ Object.keys(MODOV[m]).forEach(function(c){ Object.keys(MODOV[m][c]).forEach(function(pr){ var v=MODOV[m][c][pr]; if(!v) return; out+=(m==='부품'?'.mv .'+c:'.mv [data-모듈="'+m+'"] .'+c+',.mv [data-모듈="'+m+'"].'+c)+'{'+pr+':'+(v.charAt(0)==='='?v.slice(1):'var(--'+v+')')+' !important}\n'; }); }); }); return out; }
 function widthBand(w){ var a=eff('폭','폭-폰-끝'), b=eff('폭','폭-태블릿-끝'); return w<=a?'폰':(w<=b?'태블릿':'넓은'); }
 function mvBox(html,w,h){
   var host=el('div','mvhost'); var mv=el('div','mv'); mv.style.width=w+'px'; mv.style.height=h+'px'; mv.setAttribute('data-폭',widthBand(w)); mv.innerHTML=html;
@@ -791,23 +792,26 @@ function wrapModule(name,html){
   if(name==='입구소개판'||name==='관사진판') return '<div class="m-입구 m-단독">'+html+'</div>';
   return '<div class="m-입구 m-단독"><section class="m-입구판">'+html+'</section></div>';
 }
+function partHtml(k){ var P=MODS.parts[k]; var asset=function(h){ return h.replace(/\{\{([^}]+)\}\}/g,function(_,n){ return (MODS.assets||{})[n]||''; }); };
+  var dark=P['바탕']==='진한'; var out='<div class="샘플판" style="display:flex;flex-direction:column;gap:16px;padding:20px'+(dark?';background:var(--뜻-강조)':'')+'">';
+  (P['변형']||[]).forEach(function(v){ out+='<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="font:12px sans-serif;color:'+(dark?'#fff':'#777')+'">'+v['이름']+'</span>'+asset(v['html'])+'</div>'; }); return out+'</div>'; }
 function modulesView(){
-  var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='14px';
-  if(!MODS||!MOD){ box.appendChild(el('div','pv-note','모듈 파일이 없습니다.')); return box; }
-  var sub=el('div','subnav'); ['차이','모듈 보기','옛 묶음 부품','정리표'].forEach(function(n){ var b=el('button',null,n); b.type='button'; b.setAttribute('aria-selected',String(n===modTab)); b.onclick=function(){ modTab=n; showLayer(); }; sub.appendChild(b); }); ctxAdd(sub);
+  var isP=(curLayer==='부품'); var mtab=isP?'모듈 보기':modTab; var cm=isP?partName:modName; var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='14px';
+  if(!MODS||!MOD||(isP&&!MODS.parts)){ box.appendChild(el('div','pv-note','모듈 파일이 없습니다.')); return box; }
+  var sub=el('div','subnav'); ['차이','모듈 보기','옛 묶음 부품','정리표'].forEach(function(n){ var b=el('button',null,n); b.type='button'; b.setAttribute('aria-selected',String(n===modTab)); b.onclick=function(){ modTab=n; showLayer(); }; sub.appendChild(b); }); if(!isP) ctxAdd(sub);
   var T=MODS.table||{};
   function table(title,cols,rows){ var w=el('div'); w.style.display='flex'; w.style.flexDirection='column'; w.style.gap='6px'; if(title) w.appendChild(el('strong',null,title)); var wrap=el('div','panel'); wrap.style.overflowX='auto'; var t=document.createElement('table'); t.className='tbl'; var th=document.createElement('tr'); cols.forEach(function(c){ var h=document.createElement('th'); h.textContent=c[0]; th.appendChild(h); }); t.appendChild(th); rows.forEach(function(r){ var tr=document.createElement('tr'); cols.forEach(function(c){ var td=document.createElement('td'); var v=r[c[1]]; td.textContent=Array.isArray(v)?v.join(' · '):(v==null?'':v); tr.appendChild(td); }); t.appendChild(tr); }); wrap.appendChild(t); w.appendChild(wrap); return w; }
-  if(modTab==='차이'){
+  if(!isP&&mtab==='차이'){
     box.appendChild(el('div','pv-note','문구(글자)는 값처럼 입력으로 들어가고, 모양은 부품이 정합니다. 입력은 낱개가 아니라 묶음 하나로 한 번에 넣습니다.'));
     box.appendChild(table('부품 · 모듈 · 틀',[['층','층'],['하는 일','하는 일'],['입력 묶음 예','입력 묶음 예'],['예','예'],['폴더','폴더']],T['차이']||[]));
     return box;
   }
-  if(modTab==='옛 묶음 부품'){
+  if(!isP&&mtab==='옛 묶음 부품'){
     box.appendChild(el('div','pv-note','옛 저장소 입구(tools/app/gate-parts.js)의 GP.* 부품 중 입력을 묶음으로 받는 것들입니다. 오른쪽 열은 새 저장소에서 어디로 이어지는지입니다.'));
     box.appendChild(table('옛 묶음 부품 '+(T['옛 묶음 부품']||[]).length+'개',[['부품','이름'],['입력 묶음','입력 묶음'],['뜻','뜻'],['새 쪽','새 쪽']],T['옛 묶음 부품']||[]));
     return box;
   }
-  if(modTab==='정리표'){
+  if(!isP&&mtab==='정리표'){
     box.appendChild(table('모듈 '+(T['모듈']||[]).length+'개',[['모듈','이름'],['화면','화면'],['하는 일','하는 일'],['쓰는 부품','부품'],['쓰는 값','값']],T['모듈']||[]));
     box.appendChild(table('부품 '+(T['부품']||[]).length+'개',[['부품','이름'],['쓰임','쓰임'],['파일','파일']],T['부품']||[]));
     box.appendChild(table('값에 없어서 대신 쓴 것 '+(T['빠진 값']||[]).length+'개',[['무엇','무엇'],['지금은','지금'],['제안','제안']],T['빠진 값']||[]));
@@ -815,13 +819,13 @@ function modulesView(){
   }
   /* 모듈 보기: 모듈 하나를 고르고, 입력 묶음을 고치면 그 모듈이 바로 바뀐다 */
   var D=MODS.data||{}, META=MODS.meta||{}, EX={ '입구소개판':D['로그인'].왼쪽.입력, '로그인칸':D['로그인'].오른쪽.입력, '관사진판':D['관 고르기'].왼쪽.입력, '관선택목록':D['관 고르기'].오른쪽.입력, '입구상단줄':D['관 고르기'].상단줄 };
-  if(!EX[modName]) modName='입구소개판';
-  var names=Object.keys(EX); var pick=el('div','subnav'); names.forEach(function(n){ var b=el('button',null,(META[n]&&META[n]['이름'])||n); b.type='button'; b.setAttribute('aria-selected',String(n===modName)); b.onclick=function(){ modName=n; showLayer(); }; pick.appendChild(b); }); if(modTab==='모듈 보기') ctxAdd(pick);
-  var mi=META[modName]||{}; box.appendChild(el('div','pv-note','【'+(mi['이름']||modName)+'】 '+(mi['안내']||'')+(mi['입력']?'  입력: '+mi['입력']:'')));
+  if(isP){ META=MODS.parts; EX={}; Object.keys(META).forEach(function(k){ EX[k]=''; }); } if(!EX[cm]) cm=Object.keys(EX)[0];
+  var names=Object.keys(EX); var pick=el('div','subnav'); names.forEach(function(n){ var b=el('button',null,(META[n]&&META[n]['이름'])||n); b.type='button'; b.setAttribute('aria-selected',String(n===cm)); b.onclick=function(){ if(isP) partName=n; else modName=n; showLayer(); }; pick.appendChild(b); }); ctxAdd(pick);
+  var mi=META[cm]||{}; box.appendChild(el('div','pv-note','【'+(mi['이름']||cm)+'】 '+(mi['안내']||'')+(mi['입력']?'  입력: '+mi['입력']:'')));
   box.appendChild(el('div','pv-note','그림 위에 마우스를 올리면 부품이 차지하는 칸이 나옵니다. 누르면 왼쪽에 글 · 선 · 간격 정보가 나오고 값 이름을 골라 바로 바꿀 수 있습니다.'));
   var row=el('div'); row.style.display='grid'; row.style.gridTemplateColumns='minmax(260px,380px) minmax(0,1fr)'; row.style.gap='14px'; row.style.alignItems='start';
   var stage=el('div'); stage.style.minWidth='0';
-  var curV=EX[modName], mw=(modName==='입구상단줄'?720:720), ctl=el('div','panel'), info=el('div'), used=el('div');
+  var curV=EX[cm], mw=720, ctl=el('div','panel'), info=el('div'), used=el('div');
   ctl.style.display='flex'; ctl.style.flexWrap='wrap'; ctl.style.gap='8px'; ctl.style.alignItems='center'; ctl.style.padding='10px';
   var rng=document.createElement('input'); rng.type='range'; rng.min='320'; rng.max='1440'; rng.step='10'; rng.style.flex='1 1 200px'; rng.setAttribute('aria-label','화면 폭');
   var num=document.createElement('input'); num.type='number'; num.min='200'; num.max='2000'; num.style.width='84px'; num.setAttribute('aria-label','화면 폭 숫자');
@@ -829,11 +833,11 @@ function modulesView(){
   var presets=[['폰','폭-폰-끝'],['태블릿','폭-태블릿-끝'],['넓은 화면','폭-넓은화면-시작']];
   presets.forEach(function(p){ var b=el('button',null,p[0]); b.type='button'; b.onclick=function(){ setW(Number(eff('폭',p[1]))); }; ctl.appendChild(b); });
   var badge=el('span','pv-note',''); ctl.appendChild(badge);
-  function draw(v){ if(v!==undefined) curV=v; var html=''; try{ html=wrapModule(modName,MOD[modName](curV)); }catch(e){ html='<pre>'+String(e.message).replace(/</g,'&lt;')+'</pre>'; } stage.textContent=''; var sc=el('div'); sc.style.overflowX='auto'; sc.appendChild(mvBox(html,mw,modName==='입구소개판'||modName==='관사진판'?760:(modName==='입구상단줄'?200:620))); stage.appendChild(sc); wire(sc); drawInfo(); setTimeout(reselect,0); }
+  function draw(v){ if(v!==undefined) curV=v; var html=''; try{ html=isP?partHtml(cm):wrapModule(cm,MOD[cm](curV)); }catch(e){ html='<pre>'+String(e.message).replace(/</g,'&lt;')+'</pre>'; } stage.textContent=''; var sc=el('div'); sc.style.overflowX='auto'; var bx=mvBox(html,mw,cm==='입구소개판'||cm==='관사진판'?760:(cm==='입구상단줄'?200:620)); if(isP){ var mv0=bx.querySelector('.mv'); mv0.style.height='auto'; mv0.style.minHeight='160px'; } sc.appendChild(bx); stage.appendChild(sc); wire(sc); drawInfo(); setTimeout(reselect,0); }
   function setW(w){ mw=Math.max(200,Math.min(2000,Math.round(w))); rng.value=String(mw); num.value=String(mw); draw(); }
   rng.oninput=function(){ setW(Number(rng.value)); }; num.onchange=function(){ setW(Number(num.value)||mw); };
   function drawInfo(){
-    info.textContent=''; var band=widthBand(mw), pa=eff('폭','폭-폰-끝'), pb=eff('폭','폭-태블릿-끝'), mn=mi['최소폭']?eff('폭','폭-'+mi['최소폭']):null;
+    info.textContent=''; if(isP) return; var band=widthBand(mw), pa=eff('폭','폭-폰-끝'), pb=eff('폭','폭-태블릿-끝'), mn=mi['최소폭']?eff('폭','폭-'+mi['최소폭']):null;
     badge.textContent='지금 구간: '+band+(mn!=null&&mw<mn?'  ⚠ 허락 폭('+mn+'px)보다 좁음':'');
     badge.style.color=(mn!=null&&mw<mn)?'#B4231F':'';
     var rg={폰:'폭 ≤ '+pa+'px', 태블릿:(pa+1)+' ~ '+pb+'px', 넓은:'폭 ≥ '+(pb+1)+'px'};
@@ -850,7 +854,7 @@ function modulesView(){
   insp.style.padding='12px'; insp.style.display='flex'; insp.style.flexDirection='column'; insp.style.gap='8px';
   var PROPS=[['글꼴 · 크기 · 굵기','font','글자꼴-'],['글 색','color','뜻-글'],['바탕','background','색'],['선','border','선-'],['모서리','border-radius','모서리-'],['안쪽 여백','padding','간격-'],['칸 사이 간격','gap','간격-'],['폭','width','폭']];
   function partOf(t){ var e=t; while(e&&e.nodeType===1&&!(e.classList&&e.classList.contains('mv'))){ var c=[].filter.call(e.classList||[],function(x){return /^[pm]-/.test(x);})[0]; if(c) return {el:e,cls:c}; e=e.parentNode; } return null; }
-  function modOfEl(e){ var m=e.closest('[data-모듈]'); return m?m.getAttribute('data-모듈'):modName; }
+  function modOfEl(e){ var m=e.closest('[data-모듈]'); return isP?'부품':(m?m.getAttribute('data-모듈'):cm); }
   function place(o,e,sc){ var r=e.getBoundingClientRect(), b=sc.getBoundingClientRect(); o.style.left=(r.left-b.left+sc.scrollLeft)+'px'; o.style.top=(r.top-b.top)+'px'; o.style.width=r.width+'px'; o.style.height=r.height+'px'; o.style.display='block'; return r; }
   function friendly(c){ return c.replace(/^p-/,'부품 · ').replace(/^m-/,'모듈 칸 · '); }
   function tokenOf(e,prop){ var host=stage.querySelector('.mvhost'); var st=host&&host.querySelector('style'); var cur=null; if(!st||!st.sheet) return null; [].forEach.call(st.sheet.cssRules,function(r){ if(!r.selectorText||!r.style) return; var hit=false; try{ hit=e.matches(r.selectorText); }catch(x){ hit=r.selectorText.split(',').some(function(q){ try{ return e.matches(q.trim()); }catch(y){ return false; } }); } if(!hit) return; var v=r.style.getPropertyValue(prop); if(!v){ var mm=new RegExp('(?:^|;|\\s)'+prop+'\\s*:\\s*([^;]+)').exec(r.style.cssText); v=mm?mm[1]:''; } if(v) cur=v; }); if(!cur) return null; var m=/var\(--([^),\s]+)/.exec(cur); return m?m[1]:cur; }
@@ -858,7 +862,7 @@ function modulesView(){
   function inspect(e,cls){
     insp.textContent=''; if(!e){ insp.appendChild(el('div','pv-note','오른쪽 그림의 부품을 누르면 여기에 글 · 선 · 간격 정보가 나오고, 값 이름을 골라 바로 바꿀 수 있습니다.')); return; }
     var mod=modOfEl(e), cs=getComputedStyle(e), r=e.getBoundingClientRect();
-    insp.appendChild(el('strong',null,friendly(cls))); insp.appendChild(el('div','pv-note','모듈 '+((META[mod]&&META[mod]['이름'])||mod)+' · 크기 '+Math.round(r.width)+' × '+Math.round(r.height)+'px · 바꾸면 이 모듈 안의 같은 부품이 모두 바뀝니다.'));
+    insp.appendChild(el('strong',null,friendly(cls))); insp.appendChild(el('div','pv-note','모듈 '+((META[mod]&&META[mod]['이름'])||mod)+' · 크기 '+Math.round(r.width)+' × '+Math.round(r.height)+'px · 바꾸면 '+(isP?'모든 모듈의':'이 모듈 안의')+' 같은 부품이 모두 바뀝니다.'));
     var res={ 'font':cs.fontSize+' · '+cs.fontWeight+' · 줄 '+cs.lineHeight, 'color':cs.color, 'background':cs.backgroundColor, 'border':cs.borderTopWidth+' '+cs.borderTopStyle+' '+cs.borderTopColor, 'border-radius':cs.borderTopLeftRadius, 'padding':cs.paddingTop+' '+cs.paddingRight+' '+cs.paddingBottom+' '+cs.paddingLeft, 'gap':cs.rowGap+(cs.columnGap!==cs.rowGap?' / '+cs.columnGap:''), 'width':Math.round(r.width)+'px' };
     PROPS.forEach(function(P){
       var row=el('div'); row.style.display='grid'; row.style.gridTemplateColumns='96px 1fr'; row.style.gap='2px 8px'; row.style.alignItems='center';
@@ -912,8 +916,8 @@ function modulesView(){
   var used=insp; inspect(null);
   var left=el('div'); left.style.display='flex'; left.style.flexDirection='column'; left.style.gap='10px'; var formWrap=el('div'); formWrap.style.cssText='display:flex;flex-direction:column;gap:10px'; var tabs=el('div','subnav'); var tbs={}; setLeftTab=function(n){ Object.keys(tbs).forEach(function(k){ tbs[k].setAttribute('aria-selected',String(k===n)); }); insp.hidden=(n!=='선택한 부품'); formWrap.hidden=(n!=='입력 내용'); }; ['입력 내용','선택한 부품'].forEach(function(n){ var b=el('button',null,n); b.type='button'; b.onclick=function(){ setLeftTab(n); }; tbs[n]=b; tabs.appendChild(b); }); left.appendChild(tabs); left.appendChild(insp); left.appendChild(formWrap); var formHost=el('div'); var jed=null;
   var buildForm=function(v){ formHost.textContent=''; formHost.appendChild(formEditor(v,function(d){ draw(d); if(jed){ var ta=jed.querySelector('textarea'); if(ta) ta.value=JSON.stringify(d,null,2); } })); };
-  formWrap.appendChild(formHost); buildForm(EX[modName]);
-  var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='JSON으로 고치기(고급)'; jd.appendChild(jsum); jed=jsonEditor(EX[modName],function(v){ draw(v); buildForm(v); }); jd.appendChild(jed); formWrap.appendChild(jd); setLeftTab('입력 내용');
+  if(isP){ formWrap.appendChild(el('div','pv-note','부품은 모양만 정합니다. 글은 모듈이 입력으로 넣습니다. 오른쪽 부품을 누르면 모양을 고칠 수 있고, 고치면 모든 모듈에 같이 바뀝니다.')); } else { formWrap.appendChild(formHost); buildForm(EX[cm]); }
+  var jd=document.createElement('details'); var jsum=document.createElement('summary'); jsum.textContent='JSON으로 고치기(고급)'; jd.appendChild(jsum); if(!isP){ jed=jsonEditor(EX[cm],function(v){ draw(v); buildForm(v); }); jd.appendChild(jed); formWrap.appendChild(jd); } setLeftTab(isP?'선택한 부품':'입력 내용');
   var right=el('div'); right.style.display='flex'; right.style.flexDirection='column'; right.style.gap='12px'; right.style.minWidth='0'; right.appendChild(ctl); right.appendChild(stage); right.appendChild(info);
   row.appendChild(left); row.appendChild(right); box.appendChild(row); setW(mw);
   return box;
@@ -921,10 +925,10 @@ function modulesView(){
 /* 틀 · 모듈 그림 위에서: 마우스를 올리면 모듈 이름과 안내, 더블클릭하면 그 모듈의 수정 화면으로 이동 */
 var tip=document.createElement('div'); tip.id='modtip'; tip.hidden=true; document.body.appendChild(tip); var hoverEl=null;
 function modOf(e){ var t=e.target; return t&&t.closest?t.closest('[data-모듈]'):null; }
-document.addEventListener('mouseover',function(e){ var m=modOf(e); if(m===hoverEl) return; if(hoverEl) hoverEl.classList.remove('mhov'); hoverEl=m; if(!m||!MODS||!m.closest('.mv')||curLayer==='모듈'){ tip.hidden=true; return; } var k=m.getAttribute('data-모듈'), mi=(MODS.meta||{})[k]||{}; m.classList.add('mhov'); tip.textContent=''; var h=el('strong',null,mi['이름']||k); tip.appendChild(h); if(mi['안내']) tip.appendChild(el('div',null,mi['안내'])); tip.appendChild(el('div','tipk','더블클릭하면 이 모듈의 수정 화면으로 이동')); tip.hidden=false; });
+document.addEventListener('mouseover',function(e){ var m=modOf(e); if(m===hoverEl) return; if(hoverEl) hoverEl.classList.remove('mhov'); hoverEl=m; if(!m||!MODS||!m.closest('.mv')||curLayer==='모듈'||curLayer==='부품'){ tip.hidden=true; return; } var k=m.getAttribute('data-모듈'), mi=(MODS.meta||{})[k]||{}; m.classList.add('mhov'); tip.textContent=''; var h=el('strong',null,mi['이름']||k); tip.appendChild(h); if(mi['안내']) tip.appendChild(el('div',null,mi['안내'])); tip.appendChild(el('div','tipk','더블클릭하면 이 모듈의 수정 화면으로 이동')); tip.hidden=false; });
 document.addEventListener('mousemove',function(e){ if(tip.hidden) return; var x=e.clientX+14, y=e.clientY+16; var w=tip.offsetWidth, h=tip.offsetHeight; if(x+w>window.innerWidth-8) x=e.clientX-w-14; if(y+h>window.innerHeight-8) y=e.clientY-h-16; tip.style.left=Math.max(8,x)+'px'; tip.style.top=Math.max(8,y)+'px'; });
 document.addEventListener('mouseout',function(e){ if(!e.relatedTarget){ tip.hidden=true; if(hoverEl){ hoverEl.classList.remove('mhov'); hoverEl=null; } } });
-document.addEventListener('dblclick',function(e){ if(curLayer==='모듈') return; var m=modOf(e); if(!m||!m.closest('.mv')) return; var k=m.getAttribute('data-모듈'); tip.hidden=true; var prev=curLayer; if(prev==='틀'){ cameFrom={layer:'틀',screen:frameScreen,label:'틀('+frameScreen+')'}; } else if(prev==='모듈'){ cameFrom=cameFrom||null; } curLayer='모듈'; modTab='모듈 보기'; modName=k; try{ location.hash='L-모듈'; }catch(x){} renderLayers(); showLayer(); document.getElementById('tbcur').textContent=curLayer; setHead(); window.scrollTo(0,0); toast(((MODS.meta||{})[k]||{})['이름']+' 수정 화면으로 이동했습니다'); });
+document.addEventListener('dblclick',function(e){ if(curLayer==='모듈'||curLayer==='부품') return; var m=modOf(e); if(!m||!m.closest('.mv')) return; var k=m.getAttribute('data-모듈'); tip.hidden=true; var prev=curLayer; if(prev==='틀'){ cameFrom={layer:'틀',screen:frameScreen,label:'틀('+frameScreen+')'}; } else if(prev==='모듈'){ cameFrom=cameFrom||null; } curLayer='모듈'; modTab='모듈 보기'; modName=k; try{ location.hash='L-모듈'; }catch(x){} renderLayers(); showLayer(); document.getElementById('tbcur').textContent=curLayer; setHead(); window.scrollTo(0,0); toast(((MODS.meta||{})[k]||{})['이름']+' 수정 화면으로 이동했습니다'); });
 function setHead(){ var tb=document.getElementById('topbar'); document.documentElement.style.setProperty('--hh', tb.offsetHeight+'px'); }
 var FRAME=null; try{ FRAME=JSON.parse(document.getElementById('frame').textContent); }catch(e){ FRAME=null; }
 var frameScreen='기본 틀', frameFit=false, frameRegions=true, frameMode='새';
