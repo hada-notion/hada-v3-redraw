@@ -1544,7 +1544,7 @@ function npGet(root,path){ if(path==='') return root; var n=root; path.split('.'
 function npParent(path){ var a=path.split('.'); a.pop(); return a.join('.'); }
 /* 모듈 그룹(코드 열 자리 단위: M10~M19 = 한 그룹). 이름은 파일 기본 + 이 브라우저에서 더한 것 */
 var MGKEY='hada-module-groups-v1';
-var MGROUPS0={M10:{이름:'기본 모듈',안내:'여러 공용 보기가 같이 쓰는 머리 · 제목 줄 · 탭 · 도구 줄 · 줄 상세'},M20:{이름:'공용 틀',안내:'대문 · 로그인 · 사이드바 · 상단 · 채팅창'},M30:{이름:'공용 표',안내:'명세 + 자료 → 표'},M40:{이름:'공용 카드',안내:'카드 격자 · 정보 카드 · 빈 상태'},M50:{이름:'공용 체크',안내:'집계 줄 · 체크 목록'},M60:{이름:'도구 팝오버',안내:'검색 · 필터 · 정렬 · 숨기기 · 그룹화 · 보기 · 저장/초기화'},M70:{이름:'공용 피드',안내:'글 목록 · 글쓰기'},M80:{이름:'공용 대시',안내:'지표 · 위젯'},M90:{이름:'공용 매트릭스',안내:'행 × 열 칸'},M100:{이름:'공용 캘린더',안내:'월 · 주 · 일 · 목록'},M110:{이름:'공용 시간 격자',안내:'요일 × 시간 블록'},M120:{이름:'입력 · 날짜',안내:'날짜 · 시각 · 시작/종료 짝 · 년월 (hada-range · hada-month 모양)'},M130:{이름:'입력 · 글 · 파일',안내:'긴 글 문서 편집기(hada-doc) · 사진 · 파일'},M140:{이름:'입력 · 고르기',안내:'선택 · 여러 선택 · 색 · 상태 고르기'}};
+var MGROUPS0={M10:{이름:'기본 모듈',안내:'여러 공용 보기가 같이 쓰는 머리 · 제목 줄 · 탭 · 도구 줄 · 줄 상세'},M20:{이름:'공용 틀',안내:'대문 · 로그인 · 사이드바 · 상단 · 채팅창'},M30:{이름:'공용 표',안내:'명세 + 자료 → 표'},M40:{이름:'공용 카드',안내:'카드 격자 · 정보 카드 · 빈 상태'},M50:{이름:'공용 체크',안내:'집계 줄 · 체크 목록'},M60:{이름:'도구 팝오버',안내:'검색 · 필터 · 정렬 · 숨기기 · 그룹화 · 보기 · 저장/초기화'},M70:{이름:'공용 피드',안내:'글 목록 · 글쓰기'},M80:{이름:'공용 대시',안내:'지표 · 위젯'},M90:{이름:'공용 매트릭스',안내:'행 × 열 칸'},M100:{이름:'공용 캘린더',안내:'월 · 주 · 일 · 목록'},M110:{이름:'공용 시간 격자',안내:'요일 × 시간 블록'},M120:{이름:'입력 · 날짜',안내:'날짜 · 시각 · 시작/종료 짝 · 년월 (hada-range · hada-month 모양)'},M130:{이름:'입력 · 글 · 파일',안내:'긴 글 문서 편집기(hada-doc) · 사진 · 파일'},M140:{이름:'입력 · 고르기',안내:'선택 · 여러 선택 · 색 · 상태 고르기'},M150:{이름:'공용틀 · 창',안내:'관 전환 · 프로필 · 작업 중 — 틀 재료 신호로 겹쳐 열리는 창'}};
 var MGUSER={}; try{ MGUSER=JSON.parse(localStorage.getItem(MGKEY)||'{}')||{}; }catch(e){ MGUSER={}; }
 function mGroups(){ var g=Object.assign({},MGROUPS0,MGUSER); Object.keys(declMods()).forEach(function(c){ var k='M'+Math.floor(Number(c.slice(1))/10)+'0'; if(!g[k]) g[k]={이름:k+' 그룹',안내:''}; }); return g; }
 function mGroupOf(c){ return 'M'+Math.floor(Number(c.slice(1))/10)+'0'; }
@@ -1733,12 +1733,13 @@ var VP_PRESETS={
   줄들:[{id:'p1',student:'예시 가',amount:'320,000',paid_at:'2026-12-01',state:'완료'},{id:'p2',student:'예시 나',amount:'280,000',paid_at:'',state:'미납'},{id:'p3',student:'예시 다',amount:'300,000',paid_at:'2026-12-03',state:'완료'}]},
  '빈 자료':{머리:{탭들:[{id:'전체',아이콘:'아이콘-table',이름:'전체'}],'추가 글':'항목 추가'},열들:[{키:'name',이름:'이름',종류:'이름',폭:'열폭-이름'},{키:'memo',이름:'메모',종류:'글',폭:'열폭-기본'}],줄들:[]}};
 var VP_KINDS=[{이름:'싱글 칼럼 그리드',설명:'한 줄에 항목 하나 — 열이 위아래로 맞춰진 표 · 목록 (탭 · 도구 줄 + 공용 표)'}];
-var VP={kind:'싱글 칼럼 그리드',preset:'학생 · 신규문의',spec:null,data:null,head:null,state:{'고른 줄':[],정렬:null,'연 줄':'','고른 탭':''},w:'넓음',log:[],err:''};
+var VP={grp:'공용틀',kind:'싱글 칼럼 그리드',preset:'학생 · 신규문의',spec:null,data:null,head:null,state:{'고른 줄':[],정렬:null,'연 줄':'','고른 탭':''},w:'넓음',log:[],err:''};
 function vpLoad(name){ VP.preset=name; VP.spec=JSON.stringify(VP_PRESETS[name].열들,null,1); VP.data=JSON.stringify(VP_PRESETS[name].줄들,null,1); var hd=VP_PRESETS[name].머리||{탭들:[]}; VP.head=JSON.stringify(hd,null,1); VP.state={'고른 줄':[],정렬:null,'연 줄':'','고른 탭':(hd.탭들&&hd.탭들[0]&&hd.탭들[0].id)||''}; VP.log=[]; VP.err=''; }
 function viewPlay(){ if(VP.spec==null) vpLoad(VP.preset); document.body.classList.add('fitv');
   var w=el('div','fwrap');
   /* 위 줄 = 공용 보기 종류(대표 261216: 싱글 칼럼 그리드부터). 예시 자료는 왼쪽 입력 위 고르개로 */
-  var sub=el('div','subnav'); VP_KINDS.forEach(function(k){ var b=el('button',null,k.이름); b.type='button'; b.title=k.설명; b.setAttribute('aria-selected',String(VP.kind===k.이름)); b.onclick=function(){ VP.kind=k.이름; showLayer(); }; sub.appendChild(b); }); ctxAdd(sub);
+  var sub=el('div','subnav'); ['공용틀','공용보기'].forEach(function(g){ var b=el('button',null,g); b.type='button'; b.setAttribute('aria-selected',String(VP.grp===g)); b.onclick=function(){ VP.grp=g; showLayer(); }; sub.appendChild(b); }); ctxAdd(sub);
+  if(VP.grp==='공용틀') return frameBench(w);
   var grid=el('div'); grid.style.cssText='display:grid;grid-template-columns:340px minmax(0,1fr) 260px;height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
   /* 왼쪽: 입력 */
   var L=el('div'); L.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-right:1px solid var(--ui-line);min-height:0;overflow:auto';
@@ -1790,6 +1791,63 @@ function viewPlay(){ if(VP.spec==null) vpLoad(VP.preset); document.body.classLis
   R.appendChild(el('strong',null,'보기 상태')); R.appendChild(stB); R.appendChild(el('strong',null,'신호 기록')); R.appendChild(lgB);
   R.appendChild(el('div','pv-note','왼쪽 입력(명세 · 자료)을 고치면 바로 표가 바뀝니다. 열을 더하거나 종류를 바꿔 보세요(예: "종류":"상태"로 바꾸면 칩이 됨). 옵션 색: 파랑 · 기본은 뜻-옵션 값, 그 밖의 색 이름은 색-이름-2/7/5 값으로 그립니다.'));
   grid.appendChild(L); grid.appendChild(C); grid.appendChild(R); w.appendChild(grid); setTimeout(drawOut,0); return w; }
+
+/* ===== 공용틀 시험대(대표 261216): 틀 재료 모듈(M20~M29) + 창 모듈(M150~)을 실제로 눌러 이동 · 창 열림 · 동시 접속이 되는지 보고, 받을 곳 없는 신호를 찾는다 ===== */
+var FB={item:'사이드바 / 타이틀',crowd:3,st:{작업중:[],장치:'PC',메뉴:'',하위:0,보기:0,보조창:false,학원:'예시 학원',관:'본관',사람:'예시 원장',틀:'F01'},login:'로그인',pop:null,log:[]};
+var FB_ITEMS=[['로그인 / 대문','보조창 · 사이드가 없는 입구 화면 — M24 로그인 · M22 대문'],['사이드바 / 타이틀','M25 사이드 메뉴 — 고른 하위메뉴 글 = 타이틀'],['상단','M20 위 줄 · M21 학원 칸 · M23 사람 — 관 전환 · 프로필 · 작업 중'],['채팅바','M27 채팅 단추 · M28 채팅 창 · M29 대화']];
+/* 신호 → 처리. 창 = 겹쳐 여는 모듈, 상태 = 시험대 상태를 바꿈 */
+var FB_DO={'관 전환 열기':{창:'M150'},'프로필 메뉴 열기':{창:'M151'},'작업 중 보기':{창:'M152'},
+ '관 고름':{상태:function(v){ FB.st.관=v||FB.st.관; if(FB.item==='로그인 / 대문') FB.item='사이드바 / 타이틀'; return '관 → '+v; }},'전체 관':{상태:function(){ FB.st.관='전체 관'; return '관 → 전체 관'; }},
+ '메뉴 고름':{상태:function(v){ FB.st.메뉴=v; FB.st.하위=0; FB.st.보기=0; return '메뉴 → '+v+' (타이틀 · 이동경로 따라 바뀜)'; }},'하위 고름':{상태:function(v){ FB.st.하위=Number(v)||0; FB.st.보기=0; return '하위 → '+v; }},
+ '채팅 열기':{상태:function(){ FB.st.보조창='채팅'; return '채팅 열림'; }},'채팅 접기':{상태:function(){ FB.st.보조창=false; return '채팅 닫힘'; }},
+ '로그인':{상태:function(){ FB.login='대문'; return '로그인 → 대문(관이 둘 이상)'; }},'프로필 항목':{상태:function(v){ return '프로필 › '+v+' (보조창 한 층 · 다음 판)'; }},'사람 고름':{상태:function(v){ return '작업 중 사람 '+v+' → 그 사람이 보는 화면으로(다음 판)'; }}};
+function fbSignals(){ var M=declMods(), out={}; Object.keys(M).filter(function(c){ var n=Number(c.slice(1)); return (n>=20&&n<30)||(n>=150&&n<160); }).sort(function(a,b){ return Number(a.slice(1))-Number(b.slice(1)); }).forEach(function(c){ (function w(n){ if(!n) return; if(n.동작&&n.동작.종류==='올려 보내기'&&n.동작.이름){ (out[n.동작.이름]=out[n.동작.이름]||[]).indexOf(c)<0&&out[n.동작.이름].push(c); } if(n.동작&&n.동작.종류==='모듈 안'&&n.동작.대상){ var k='겹쳐 열기 '+n.동작.대상; (out[k]=out[k]||[]).push(c); } (n.안||[]).forEach(w); })(M[c].노드); }); return out; }
+function frameBench(w){ document.body.classList.add('fitv'); meCss();
+  if(!FB.st.메뉴) FB.st.메뉴=(FS.menus[0]||{}).이름||'';
+  var grid=el('div'); grid.style.cssText='display:grid;grid-template-columns:240px minmax(0,1fr) 300px;height:calc(100vh - var(--hh,140px) - 44px);min-height:520px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;background:var(--ui-panel)';
+  var L=el('div'); L.style.cssText='display:flex;flex-direction:column;gap:4px;padding:10px;border-right:1px solid var(--ui-line);overflow:auto';
+  L.appendChild(el('strong',null,'공용틀'));
+  FB_ITEMS.forEach(function(it){ var b=el('div','me-ent'); var bt=el('button',null,it[0]); bt.type='button'; if(FB.item===it[0]){ bt.style.background='var(--ui-code)'; bt.style.fontWeight='600'; } bt.onclick=function(){ FB.item=it[0]; FB.pop=null; showLayer(); }; b.appendChild(bt); L.appendChild(b); L.appendChild(el('div','pv-note',it[1])); });
+  var C=el('div','me-stage'); var bar=el('div','me-bar'); bar.appendChild(el('span','pv-note','공용틀 시험대 — 눌러 보세요: 학원 칸(관) · 사람(프로필) · 작업 중 · 메뉴 · 채팅'));
+  bar.appendChild(el('span')).style.flex='1';
+  if(FB.item==='로그인 / 대문'){ var sg=el('div','me-seg'); ['로그인','대문'].forEach(function(x){ var b=el('button',null,x); b.type='button'; b.setAttribute('aria-pressed',String(FB.login===x)); b.onclick=function(){ FB.login=x; FB.pop=null; showLayer(); }; sg.appendChild(b); }); bar.appendChild(sg); }
+  else { var ab=el('button',null,FB.st.보조창?'보조창 닫기':'보조창 열기'); ab.type='button'; ab.onclick=function(){ FB.st.보조창=FB.st.보조창?false:true; showLayer(); }; bar.appendChild(ab); }
+  if(FB.item!=='로그인 / 대문'){ bar.appendChild(el('span','pv-note','동시 접속')); var cs=el('div','me-seg'); [1,2,3].forEach(function(n){ var b=el('button',null,n+'명'); b.type='button'; b.setAttribute('aria-pressed',String(FB.crowd===n)); b.onclick=function(){ FB.crowd=n; showLayer(); }; cs.appendChild(b); }); bar.appendChild(cs); }
+  var rs=el('button',null,'처음으로'); rs.type='button'; rs.onclick=function(){ FB.st.관='본관'; FB.st.보조창=false; FB.login='로그인'; FB.pop=null; FB.log=[]; showLayer(); }; bar.appendChild(rs);
+  C.appendChild(bar); var cv=el('div','me-cv'); cv.style.position='relative'; C.appendChild(cv);
+  var R=el('div'); R.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-left:1px solid var(--ui-line);overflow:auto';
+  FB.st.작업중=[['예','뜻-상태-정상-점'],['A','색-보라-5'],['B','뜻-상태-완료-점']].slice(0,FB.crowd).map(function(x){ return {글자:x[0],바탕:x[1]}; });
+  var html, W=1280, H=720;
+  if(FB.item==='로그인 / 대문'){ html=FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원}):declHtml('M24',{'학원 이름':FB.st.학원}); H=640; }
+  else html=frameHtml(FS.frames[FB.st.틀]?FS.frames[FB.st.틀].노드:FS.frames.F01.노드,FB.st,false);
+  var bx=mvBox(html,W,H); var mv=bx.querySelector('.mv'); mv.style.zoom=String(Math.min(1,((cv.clientWidth||900)-20)/W)); cv.appendChild(bx);
+  setTimeout(function(){ mv.style.zoom=String(Math.min(1,(cv.clientWidth-48)/W)); },0);
+  var pop=function(code,anchor){ var o=cv.querySelector('#fb-pop'); if(o) o.remove(); if(!code) return; var M0=declMods()[code]; var p=el('div'); p.id='fb-pop';
+    var over={관들:['본관','분관','온라인관'].map(function(n,i){ return {id:n,이름:n,설명:['학생 120명','학생 64명','학생 18명'][i],상태:n===FB.st.관?'고름':'','첫 글자':n[0]}; }),'사람':FB.st.사람,'사람 첫 글자':FB.st.사람.slice(0,1),'역할':'원장 · '+FB.st.관};
+    if(!M0){ p.textContent='창 모듈 '+code+'이 없습니다'; }
+    else { var pb=mvBox(declHtml(code,over),0,0); var pm=pb.querySelector('.mv'); pm.style.height='auto'; pm.style.zoom=mv.style.zoom; pb.style.border='0'; pb.style.background='transparent'; pb.style.overflow='visible'; p.appendChild(pb);
+      pm.addEventListener('click',function(e){ var s2=e.target.closest('[data-신호]'); if(!s2) return; e.stopPropagation(); fire(s2.getAttribute('data-신호'),s2.getAttribute('data-값'),code); }); }
+    var r=anchor.getBoundingClientRect(), cr=cv.getBoundingClientRect(); p.style.cssText='position:absolute;z-index:30;top:'+(r.bottom-cr.top+cv.scrollTop+6)+'px;left:'+Math.max(8,Math.min(r.left-cr.left+cv.scrollLeft,cv.clientWidth-320))+'px;min-width:240px'; cv.appendChild(p); };
+  var logBox=el('div'), chk=el('div');
+  var fire=function(nm,v,from,anchor){ var d=FB_DO[nm], msg;
+    if(!d) msg='✗ 받을 곳 없음'; else if(d.창){ FB.pop={code:d.창}; msg='창 '+d.창+(declMods()[d.창]?' 열림':' — 모듈 없음'); }
+    else { msg=d.상태(v); FB.pop=null; }
+    FB.log.unshift((from?from+' · ':'')+nm+(v?' ('+v+')':'')+' → '+msg); FB.log=FB.log.slice(0,30);
+    if(d&&d.창&&anchor){ drawSide(); pop(d.창,anchor); } else showLayer(); };
+  mv.addEventListener('click',function(e){ var sg=e.target.closest('[data-신호]'); if(sg){ e.stopPropagation(); fire(sg.getAttribute('data-신호'),sg.getAttribute('data-값'),(sg.closest('[data-모듈]')||{getAttribute:function(){return '';}}).getAttribute('data-모듈'),sg); return; }
+    var m=e.target.closest('[data-menu]'); if(m){ fire('메뉴 고름',m.getAttribute('data-menu'),'틀'); return; } var sb=e.target.closest('[data-sub]'); if(sb){ fire('하위 고름',sb.getAttribute('data-sub'),'틀'); return; }
+    var vv=e.target.closest('[data-view]'); if(vv){ FB.st.보기=Number(vv.getAttribute('data-view')); showLayer(); return; } if(e.target.closest('[data-close]')){ FB.st.보조창=false; showLayer(); return; }
+    pop(null); });
+  var drawSide=function(){ R.textContent=''; R.appendChild(el('strong',null,'상태'));
+    [['관',FB.st.관],['메뉴',FB.st.메뉴+' › '+((fsSub(FB.st.메뉴,FB.st.하위)||{}).이름||'')],['보조창',FB.st.보조창?String(FB.st.보조창===true?'열림':FB.st.보조창):'닫힘'],['입구',FB.login]].forEach(function(x){ var r=el('div'); r.style.cssText='display:flex;gap:8px;font-size:12.5px'; r.appendChild(el('span','pv-note',x[0])); r.appendChild(el('b',null,x[1])); R.appendChild(r); });
+    R.appendChild(el('strong',null,'신호 점검')); R.appendChild(el('div','pv-note','공용틀 모듈이 올려 보내는 신호마다 받을 곳이 있는지 봅니다. ✗ = 아직 아무 일도 안 일어남.'));
+    var S2=fbSignals(), miss=0; Object.keys(S2).forEach(function(k){ var d=FB_DO[k], ok=!!d&&(!d.창||!!declMods()[d.창]); if(!ok) miss++; var r=el('div'); r.style.cssText='display:flex;gap:6px;font-size:12px;align-items:baseline'; var b=el('b',null,ok?'✓':'✗'); b.style.color=ok?'var(--뜻-글-성공)':'var(--뜻-글-위험)'; r.appendChild(b); r.appendChild(el('span',null,k)); var sm=el('span','pv-note',S2[k].join(' · ')+(d&&d.창?' → 창 '+d.창:'')); sm.style.marginLeft='auto'; r.appendChild(sm); R.appendChild(r); });
+    var sm2=el('div','pv-note','받을 곳 없는 신호 '+miss+'개 / 모두 '+Object.keys(S2).length+'개'); sm2.style.fontWeight='600'; R.appendChild(sm2);
+    R.appendChild(el('strong',null,'신호 기록')); if(!FB.log.length) R.appendChild(el('div','pv-note','아직 없음')); FB.log.forEach(function(l){ var d=el('div',null,l); d.style.cssText='font:11.5px/1.5 ui-monospace,Menlo,monospace'; R.appendChild(d); }); };
+  drawSide();
+  if(FB.pop){ setTimeout(function(){ var a=FB.pop.code==='M150'?mv.querySelector('[data-신호="관 전환 열기"]'):FB.pop.code==='M151'?mv.querySelector('[data-신호="프로필 메뉴 열기"]'):mv.querySelector('[data-신호="작업 중 보기"]'); if(a) pop(FB.pop.code,a); },0); }
+  C.appendChild(el('div','me-foot','공용틀 = 레이아웃 칸에 끼우는 보기 · 창은 M150~ 모듈 · 오른쪽 신호 점검에서 ✗ 를 줄여 가며 다듬습니다'));
+  grid.appendChild(L); grid.appendChild(C); grid.appendChild(R); w.appendChild(grid); return w; }
 var BOARD_MENUS=['홈','운영','학생','학교','라이브러리','클래스','수업','보고안내','재무','직원','메뉴얼','설정'];
 var VIEW_KINDS=['','표 보기','카드 보기','체크 보기','매트릭스','캘린더','피드','대시','시간 격자','정보 카드'];
 var FKEY='hada-frame-v1';
@@ -1827,7 +1885,8 @@ function frameHtml(root,st,edit){
     if(!f) return edit?'<div class="fs-empty" style="flex:1;display:grid;place-items:center;margin:var(--간격-기본);border:var(--선-점선);border-radius:var(--모서리-기본);color:var(--뜻-글-힌트);font:var(--글자꼴-세부설명);text-align:center;padding:var(--간격-기본)">빈 자리 — 모듈 · 보기 · 메뉴를 끌어 놓으세요</div>':'';
     var isNav=f.코드==='메뉴 목록'||(f.코드==='M25'&&mode(n)!=='보임');
     if(f.type==='모듈'&&declMods()[f.코드]&&!isNav){ var rows=FS.menus.map(function(m){ var on=m.이름===M.이름; return {이름:m.이름,아이콘:m.아이콘||MENU_ICON[m.이름]||'아이콘-grid',상태:on?'고름':'',하위:(on&&m.하위&&m.하위.length>1)?m.하위.map(function(sb,j){ return {이름:sb.이름,상태:j===si?'고름':'',번호:j}; }):[]}; });
-      return declHtml(f.코드,{'학원 이름':st.학원,'고른 관 이름':st.관,'사람':st.사람,'메뉴들':rows}); }
+      var crowd=(st.작업중||[]).length>=2?st.작업중:[]; /* 동시 접속: 둘 이상일 때만 보임(나 혼자면 숨김) */
+      return declHtml(f.코드,{'학원 이름':st.학원,'고른 관 이름':st.관,'사람':st.사람,'메뉴들':rows,'경로':[{이름:M.이름,번호:0}],'지금 화면 이름':SB.이름,'작업 중':crowd,'고른 메뉴 이름':M.이름,'하위':(M.하위||[]).map(function(sb,j){ return {이름:sb.이름,아이콘:sb.아이콘||'아이콘-list',상태:j===si?'고름':'',번호:j}; })}); }
     if(isNav){ var md=mode(n);
       if(md==='아래 탭 줄') return '<nav style="display:flex;justify-content:space-around;padding:var(--간격-기본);background:var(--색-회색-1);border-top:var(--선-구분)">'+FS.menus.slice(0,4).map(function(m){ var on=m.이름===M.이름; return '<span data-menu="'+E(m.이름)+'" style="cursor:pointer;font:var(--글자꼴-세부설명'+(on?'-강조':'')+');color:var(--'+(on?'뜻-강조':'뜻-글-보조')+')">'+E(m.이름)+'</span>'; }).join('')+(FS.menus.length>4?'<span style="font:var(--글자꼴-세부설명);color:var(--뜻-글-보조)">더 보기</span>':'')+'</nav>';
       return '<nav style="flex:1;display:flex;flex-direction:column;gap:var(--간격-붙임);padding:var(--간격-묶음);background:var(--색-회색-1);border-right:var(--선-구분);overflow:auto">'+FS.menus.map(function(m){ var on=m.이름===M.이름; return navItem(m.이름,on,md==='아이콘만')+(on&&md!=='아이콘만'&&m.하위&&m.하위.length>1?m.하위.map(function(sb,j){ var so=j===si; return '<div data-sub="'+j+'" style="cursor:pointer;padding:var(--간격-붙임) var(--간격-칸여백) var(--간격-붙임) var(--간격-틀);font:var(--글자꼴-세부설명'+(so?'-강조':'')+');color:var(--'+(so?'뜻-강조':'뜻-글-보조')+')">'+E(sb.이름)+'</div>'; }).join(''):''); }).join('')+'</nav>'; }
