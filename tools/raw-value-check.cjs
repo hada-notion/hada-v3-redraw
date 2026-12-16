@@ -12,7 +12,8 @@ const RULES = [
   ['font-size 숫자', /font-size\s*:\s*\d/],
   ['font-weight 숫자', /font-weight\s*:\s*\d/],
   ['z-index 숫자', /z-index\s*:\s*\d/],
-  ['line-height 숫자', /line-height\s*:\s*\d/]
+  ['line-height 숫자', /line-height\s*:\s*\d/],
+  ['인라인 style', /\sstyle\s*=/]
 ];
 let bad = 0, files = 0;
 function scan(d) {
@@ -20,7 +21,7 @@ function scan(d) {
   for (const n of fs.readdirSync(d, { withFileTypes: true })) {
     const f = path.join(d, n.name);
     if (n.isDirectory()) { if (n.name !== '자산' && n.name !== 'node_modules') scan(f); continue; }
-    if (!/\.(css|html)$/.test(n.name)) continue;
+    if (!/\.(css|html|js)$/.test(n.name)) continue;
     files++;
     const rel = path.relative(root, f);
     fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {

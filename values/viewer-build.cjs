@@ -38,12 +38,14 @@ if (fs.existsSync(assetDir)) {
     if (n === '아이콘.json') { const ic = JSON.parse(fs.readFileSync(path.join(assetDir, n), 'utf8')); for (const k in ic) assets['아이콘-' + k] = ic[k]; }
   }
 }
-const fill = h => h.replace(/\{\{자산:([^}]+)\}\}/g, (m, k) => assets[k] || m);
 const modDir = path.join(root, 'modules', '입구');
+const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
 const mods = {
   css: readAll(path.join(root, 'parts'), '.css').join('\n') + '\n' + readAll(modDir, '.css').join('\n'),
-  screens: { '로그인': fill(fs.existsSync(path.join(modDir, '로그인.html')) ? fs.readFileSync(path.join(modDir, '로그인.html'), 'utf8') : ''), '관 고르기': fill(fs.existsSync(path.join(modDir, '관고르기.html')) ? fs.readFileSync(path.join(modDir, '관고르기.html'), 'utf8') : '') },
-  table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(fs.readFileSync(path.join(root, 'modules', '정리-입구.json'), 'utf8')) : null
+  js: rd(path.join(modDir, '모듈.js')),
+  data: fs.existsSync(path.join(modDir, '화면.json')) ? JSON.parse(rd(path.join(modDir, '화면.json'))) : {},
+  assets,
+  table: fs.existsSync(path.join(root, 'modules', '정리-입구.json')) ? JSON.parse(rd(path.join(root, 'modules', '정리-입구.json'))) : null
 };
 const modsJson = JSON.stringify(mods).replace(/</g, '\\u003c');
 const tpl = fs.readFileSync(path.join(dir, 'viewer.tpl.html'), 'utf8');
