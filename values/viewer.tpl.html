@@ -1814,7 +1814,8 @@ var FB_ITEMS=[['로그인 / 대문','보조창 · 사이드가 없는 입구 화
 var FB_DO={'관 전환 열기':{창:'M150'},'프로필 메뉴 열기':{창:'M151'},'작업 중 보기':{창:'M152'},
  '관 고름':{상태:function(v){ FB.st.관=v||FB.st.관; if(FB.item==='로그인 / 대문') FB.item='사이드바 / 타이틀'; return '관 → '+v; }},'전체 관':{상태:function(){ FB.st.관='전체 관'; return '관 → 전체 관'; }},
  '메뉴 고름':{상태:function(v){ FB.st.메뉴=v; FB.st.하위=0; FB.st.보기=0; return '메뉴 → '+v+' (타이틀 · 이동경로 따라 바뀜)'; }},'하위 고름':{상태:function(v){ FB.st.하위=Number(v)||0; FB.st.보기=0; return '하위 → '+v; }},
- '채팅 열기':{상태:function(){ FB.st.보조창='채팅'; return '채팅 열림'; }},'채팅 접기':{상태:function(){ FB.st.보조창=false; return '채팅 닫힘'; }},
+ '채팅 열기':{상태:function(){ FB.st.채팅=true; return '채팅 펼침(M28 목록)'; }},'채팅 접기':{상태:function(){ FB.st.채팅=false; return '채팅 접힘(M27)'; }},'대화 열기':{상태:function(v){ FB.st.채팅='대화'; return '대화 '+(v||'')+' 열림(M29)'; }},'채팅 목록':{상태:function(){ FB.st.채팅=true; return '채팅 목록으로'; }},
+ '사이드 접기':{상태:function(){ FB.st.사이드접힘=!FB.st.사이드접힘; return FB.st.사이드접힘?'사이드 접힘 — 하위 판 숨고 레일만':'사이드 펼침'; }},'메뉴 편집':{상태:function(){ return '메뉴 편집 → 메뉴 층 편집기로(다음 판)'; }},'경로 고름':{상태:function(v){ FB.st.하위=0; return '경로 '+(v||'')+' → 그 메뉴 첫 화면'; }},'전체 관 고름':{상태:function(){ FB.st.관='전체 관'; FB.login='로그인'; return '전체 관으로 들어감(모든 관 합계)'; }},'처음 설정':{상태:function(){ return '처음 설정 → 관리자 설정 마법사(다음 판)'; }},'사진 바꾸기':{상태:function(){ FB.st.사진=FB.st.사진==='대문-2관'?'대문-본관':'대문-2관'; return '대문 사진 → '+FB.st.사진; }},
  '로그인':{상태:function(){ FB.login='대문'; return '로그인 → 대문(관이 둘 이상)'; }},'프로필 항목':{상태:function(v){ return '프로필 › '+v+' (보조창 한 층 · 다음 판)'; }},'사람 고름':{상태:function(v){ return '작업 중 사람 '+v+' → 그 사람이 보는 화면으로(다음 판)'; }}};
 function fbSignals(){ var M=declMods(), out={}; Object.keys(M).filter(function(c){ var n=Number(c.slice(1)); return (n>=20&&n<30)||(n>=150&&n<160); }).sort(function(a,b){ return Number(a.slice(1))-Number(b.slice(1)); }).forEach(function(c){ (function w(n){ if(!n) return; if(n.동작&&n.동작.종류==='올려 보내기'&&n.동작.이름){ (out[n.동작.이름]=out[n.동작.이름]||[]).indexOf(c)<0&&out[n.동작.이름].push(c); } if(n.동작&&n.동작.종류==='모듈 안'&&n.동작.대상){ var k='겹쳐 열기 '+n.동작.대상; (out[k]=out[k]||[]).push(c); } (n.안||[]).forEach(w); })(M[c].노드); }); return out; }
 function frameBench(w){ document.body.classList.add('fitv'); meCss();
@@ -1833,10 +1834,12 @@ function frameBench(w){ document.body.classList.add('fitv'); meCss();
   var R=el('div'); R.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-left:1px solid var(--ui-line);overflow:auto';
   FB.st.작업중=[['예','뜻-상태-정상-점'],['A','색-보라-5'],['B','뜻-상태-완료-점']].slice(0,FB.crowd).map(function(x){ return {글자:x[0],바탕:x[1]}; });
   var html, W=1280, H=800;
-  if(FB.item==='로그인 / 대문'){ html='<div style="display:flex;flex-direction:column;height:100%">'+(FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원}):declHtml('M24',{'학원 이름':FB.st.학원}))+'</div>'; }
+  if(FB.item==='로그인 / 대문'){ html='<div style="display:flex;flex-direction:column;height:100%">'+(FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원,통계:[['3','관'],['13','재원생'],['2','강사']],관들:[['본','뜻-강조-연한바탕','뜻-강조','본관','재원 13명 · 강사 2명','본관','고름'],['2','뜻-상태-정상-바탕','뜻-상태-정상-글자','2관','재원 0명','2관',''],['3','뜻-상태-경고-바탕','뜻-상태-경고-글자','3관','재원 0명','3관','']]}):declHtml('M24',{'학원 이름':FB.st.학원}))+'</div>'; }
   else html=frameHtml(FS.frames[FB.st.틀]?FS.frames[FB.st.틀].노드:FS.frames.F01.노드,FB.st,false);
   var bx=mvBox(html,W,H); var mv=bx.querySelector('.mv'); cv.style.cssText='flex:1;overflow:hidden;display:grid;place-items:center;padding:20px;position:relative'; cv.appendChild(bx);
   /* 보기에서 조립(대표 261216): 로그인 소개 판 뒤 큰 원 장식 — 알맹이는 값만(옛 520 원 · 두께 72 · 강조 4% → 창폭-기본 · 간격-표들여쓰기 · 색-파랑-2, 값 후보는 틀-판단에) */
+  /* 보기에서 조립: 대문 사진 판 = 관 사진(자산) + 왼→오 그늘(회색-9 90 · 60 · 10 → 없음, 값 후보 그늘-사진) — 사진 바꾸기 신호로 넘김 */
+  var ph=mv.querySelector('[data-부품="P04-31"]'), pa=(MODS.assets||{})[FB.st.사진||'대문-본관']; if(ph&&pa){ ph.style.backgroundImage='linear-gradient(to right, color-mix(in srgb, var(--색-회색-9) var(--투명-90), transparent), color-mix(in srgb, var(--색-회색-9) var(--투명-60), transparent), color-mix(in srgb, var(--색-회색-9) var(--투명-10), transparent), transparent), url("'+pa+'")'; ph.style.backgroundSize='cover'; ph.style.backgroundPosition='center'; }
   var hero=mv.querySelector('[data-부품="P04-30"]'); if(hero){ hero.style.position='relative'; hero.style.overflow='hidden'; var ring=document.createElement('div'); ring.setAttribute('aria-hidden','true'); ring.style.cssText='position:absolute;right:calc(var(--창폭-작은) * -0.4);bottom:calc(var(--창폭-작은) * -0.4);width:var(--창폭-기본);height:var(--창폭-기본);border:var(--간격-표들여쓰기) solid var(--색-파랑-2);border-radius:var(--모서리-둥근);pointer-events:none;z-index:0'; hero.insertBefore(ring,hero.firstChild); [].forEach.call(hero.children,function(c){ if(c!==ring){ c.style.position='relative'; c.style.zIndex='1'; } }); }
   setTimeout(function(){ mv.style.zoom=String(Math.min(1,(cv.clientWidth-40)/W,(cv.clientHeight-40)/H)); },0);
   var pop=function(code,anchor){ var o=cv.querySelector('#fb-pop'); if(o) o.remove(); if(!code) return; var M0=declMods()[code]; var p=el('div'); p.id='fb-pop';
@@ -2025,12 +2028,13 @@ function fsDefault(){ var mk=function(n){ return {이름:n,하위:[{이름:n,보
           {id:'ttl',이름:'타이틀 칸',채울것:{type:'메뉴',코드:'타이틀',이름:'메뉴 타이틀'}},
           {id:'tabs',이름:'보기 탭 줄',채울것:{type:'메뉴',코드:'보기 탭',이름:'보기 탭'}},
           {id:'main',이름:'본문 칸',크기:'채움',채울것:{type:'메뉴',코드:'고른 보기',이름:'고른 보기'}}]},
-        {id:'aside',이름:'보조창 칸',폭:'보조창-폭-기본',창:'보조창',휴대폰:'전체 화면',채울것:null}]}]}},
+        {id:'aside',이름:'보조창 칸',폭:'보조창-폭-기본',창:'보조창',휴대폰:'전체 화면',채울것:null},
+        {id:'chat',이름:'채팅 칸',창:'채팅',휴대폰:'숨김',채울것:{type:'모듈',코드:'M27',이름:'채팅'}}]}]}},
     F02:{이름:'입구 틀',노드:{id:'r',이름:'틀',방향:'세로',크기:'채움',안:[
       {id:'top',이름:'위 줄',바탕:'색-회색-1',선쪽:'아래',여백:'간격-칸여백',채울것:{type:'모듈',코드:'M21',이름:'학원 이름'}},
       {id:'main',이름:'본문 칸',크기:'채움',폭:'창폭-기본',채울것:{type:'메뉴',코드:'고른 보기',이름:'고른 보기'}}]}}},
     wins:{보조창:{폭:'보조창-폭-기본'},'확인 창':{폭:'창폭-작은'},알림:{위치:'아래 가운데'}}}; }
-function fsLoad(){ try{ var o=JSON.parse(localStorage.getItem(FKEY)||'null'); if(o&&o.frames&&o.menus){ o.menus.forEach(function(m){ if(!m.하위){ m.하위=[{이름:m.이름,보기:m.보기||[{이름:'전체',종류:'',DB:''}]}]; delete m.보기; } }); return o; } }catch(e){} return fsDefault(); }
+function fsLoad(){ try{ var o=JSON.parse(localStorage.getItem(FKEY)||'null'); if(o&&o.frames&&o.menus){ /* 채팅 칸이 없던 저장본에 오른쪽 끝 채팅 칸을 더함(공용틀 대조 261216) */ try{ var mid=((o.frames.F01||{}).노드||{}).안&&o.frames.F01.노드.안.filter(function(x){ return x.id==='mid'; })[0]; if(mid&&!mid.안.some(function(x){ return x.창==='채팅'; })) mid.안.push({id:'chat',이름:'채팅 칸',창:'채팅',휴대폰:'숨김',채울것:{type:'모듈',코드:'M27',이름:'채팅'}}); }catch(e){} o.menus.forEach(function(m){ if(!m.하위){ m.하위=[{이름:m.이름,보기:m.보기||[{이름:'전체',종류:'',DB:''}]}]; delete m.보기; } }); return o; } }catch(e){} return fsDefault(); }
 var FS=fsLoad(), FH=[JSON.stringify(FS)], FHI=0;
 function fsSave(){ var j=JSON.stringify(FS); if(FH[FHI]!==j){ FH=FH.slice(0,FHI+1); FH.push(j); FHI=FH.length-1; } try{ localStorage.setItem(FKEY,j); }catch(e){} }
 function fsGo(d){ var n=FHI+d; if(n<0||n>=FH.length) return false; FHI=n; FS=JSON.parse(FH[n]); try{ localStorage.setItem(FKEY,FH[n]); }catch(e){} return true; }
@@ -2050,7 +2054,7 @@ function frameHtml(root,st,edit){
     var isNav=f.코드==='메뉴 목록'||(f.코드==='M25'&&mode(n)!=='보임');
     if(f.type==='모듈'&&declMods()[f.코드]&&!isNav){ var rows=FS.menus.map(function(m){ var on=m.이름===M.이름; return {이름:m.이름,아이콘:m.아이콘||MENU_ICON[m.이름]||'아이콘-grid',상태:on?'고름':'',하위:(on&&m.하위&&m.하위.length>1)?m.하위.map(function(sb,j){ return {이름:sb.이름,상태:j===si?'고름':'',번호:j}; }):[]}; });
       var crowd=(st.작업중||[]).length>=2?st.작업중:[]; /* 동시 접속: 둘 이상일 때만 보임(나 혼자면 숨김) */
-      return declHtml(f.코드,{'학원 이름':st.학원,'고른 관 이름':st.관,'사람':st.사람,'메뉴들':rows,'경로':[{이름:M.이름,번호:0}],'지금 화면 이름':SB.이름,'작업 중':crowd,'고른 메뉴 이름':M.이름,'하위':(M.하위||[]).map(function(sb,j){ return {이름:sb.이름,아이콘:sb.아이콘||'아이콘-list',상태:j===si?'고름':'',번호:j}; })}); }
+      return declHtml(f.코드,{'학원 이름':st.학원,'고른 관 이름':st.관,'사람':st.사람,'메뉴들':rows,'경로':[{이름:M.이름,번호:0}],'지금 화면 이름':SB.이름,'작업 중':crowd,'하위 판':st.사이드접힘?'':'켬','고른 메뉴 이름':M.이름,'하위':(M.하위||[]).map(function(sb,j){ return {이름:sb.이름,아이콘:sb.아이콘||'아이콘-list',상태:j===si?'고름':'',번호:j}; })}); }
     if(isNav){ var md=mode(n);
       if(md==='아래 탭 줄') return '<nav style="display:flex;justify-content:space-around;padding:var(--간격-기본);background:var(--색-회색-1);border-top:var(--선-구분)">'+FS.menus.slice(0,4).map(function(m){ var on=m.이름===M.이름; return '<span data-menu="'+E(m.이름)+'" style="cursor:pointer;font:var(--글자꼴-세부설명'+(on?'-강조':'')+');color:var(--'+(on?'뜻-강조':'뜻-글-보조')+')">'+E(m.이름)+'</span>'; }).join('')+(FS.menus.length>4?'<span style="font:var(--글자꼴-세부설명);color:var(--뜻-글-보조)">더 보기</span>':'')+'</nav>';
       return '<nav style="flex:1;display:flex;flex-direction:column;gap:var(--간격-붙임);padding:var(--간격-묶음);background:var(--색-회색-1);border-right:var(--선-구분);overflow:auto">'+FS.menus.map(function(m){ var on=m.이름===M.이름; return navItem(m.이름,on,md==='아이콘만')+(on&&md!=='아이콘만'&&m.하위&&m.하위.length>1?m.하위.map(function(sb,j){ var so=j===si; return '<div data-sub="'+j+'" style="cursor:pointer;padding:var(--간격-붙임) var(--간격-칸여백) var(--간격-붙임) var(--간격-틀);font:var(--글자꼴-세부설명'+(so?'-강조':'')+');color:var(--'+(so?'뜻-강조':'뜻-글-보조')+')">'+E(sb.이름)+'</div>'; }).join(''):''); }).join('')+'</nav>'; }
@@ -2068,7 +2072,9 @@ function frameHtml(root,st,edit){
     if(n.바탕) css+='background:var(--'+n.바탕+');'; if(n.선쪽){ var SD={'위':'top','아래':'bottom','왼쪽':'left','오른쪽':'right'}; if(SD[n.선쪽]) css+='border-'+SD[n.선쪽]+':var(--선-구분);'; } if(n.여백) css+='padding:var(--'+n.여백+');';
     if(n.폭){ if(pdir==='세로') css+='width:100%;max-width:var(--'+n.폭+');align-self:center;'; else css+='width:var(--'+n.폭+');flex:none;'; }
     var inner='';
-    if(n.창==='보조창'){
+    if(n.창==='채팅'){ /* 보기에서 조립: 접힘 = M27 세로 줄, 펼침 = M28 목록 / M29 대화(폭 보조창-폭-기본) */ if(phone) return ''; css=css.replace(/width:var\([^)]*\);/,''); if(st.채팅) css+='width:var(--보조창-폭-기본);flex:none;'; else css+='flex:none;';
+      inner='<div style="flex:1;display:flex;flex-direction:column;background:var(--색-회색-1);border-left:var(--선-구분);min-height:0">'+declHtml(st.채팅==='대화'?'M29':st.채팅?'M28':'M27',{})+'</div>';
+    } else if(n.창==='보조창'){
       if(!st.보조창){ if(!edit||(phone&&md==='전체 화면')) return ''; css=css.replace(/width:var\([^)]*\);/,''); inner='<div style="flex:1;display:grid;place-items:center;writing-mode:vertical-rl;padding:var(--간격-기본) var(--간격-붙임);font:var(--글자꼴-세부설명);color:var(--뜻-글-힌트);background:var(--색-회색-1);border-left:var(--선-구분)">보조창 칸 — 닫힘</div>'; }
       else { var a='<div style="flex:1;display:flex;flex-direction:column;background:var(--색-흰);border-left:var(--선-구분)"><div style="display:flex;align-items:center;justify-content:space-between;padding:var(--간격-칸여백) var(--간격-묶음);border-bottom:var(--선-구분);font:var(--글자꼴-본문-강조)">보조창 <span data-close="1" style="cursor:pointer">✕</span></div><div style="flex:1;display:flex;flex-direction:column;padding:var(--간격-묶음);font:var(--글자꼴-세부설명);color:var(--뜻-글-보조)">'+(st.보조창==='채팅'?declHtml('M28',{}):(n.채울것?fill(n):'메뉴 신호(예: 줄 누름)로 열린 내용이 옵니다'))+'</div></div>';
         if(phone&&md==='전체 화면'){ overlay+='<div data-fid="'+E(n.id)+'" class="fs" style="position:absolute;inset:0;z-index:5;display:flex;flex-direction:column">'+a+'</div>'; return ''; }
