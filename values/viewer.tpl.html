@@ -1628,7 +1628,7 @@ function moduleEditor(){
     if(!ME.marks) mv.classList.add('me-nomark');
     (function mark(n,p){ if(!n||!ME.marks) return; if(n.type==='부품'&&n.자리&&Object.keys(n.자리).some(function(k){ return n.자리[k]&&n.자리[k].출처; })){ [].forEach.call(mv.querySelectorAll('[data-mp="'+p+'"]'),function(x){ /* 시안처럼 받는 글자 · 아이콘 자리에만 빗금 */ var lv=[].filter.call(x.querySelectorAll('*'),function(c){ return c.tagName.toLowerCase()==='svg'||(!c.closest('svg')&&c.children.length===0&&c.textContent.trim()); }); (lv.length?lv:[x]).forEach(function(c){ c.setAttribute('data-spec',''); }); }); } if(n.type!=='모듈') (n.안||[]).forEach(function(c,i){ mark(c,(p===''?'':p+'.')+i); }); })(m.노드,'');
     wrap.appendChild(bx); cv.appendChild(wrap);
-    var pk=mv.querySelector('[data-mp="'+ME.sel+'"]'); if(pk) pk.classList.add('mp-pick');
+    /* 맨 바깥 묶음은 모듈 칸 점선이 곧 그 칸이라 고름 표시를 하지 않는다(대표 261216) */ var pk=ME.sel!==''&&mv.querySelector('[data-mp="'+ME.sel+'"]'); if(pk) pk.classList.add('mp-pick');
     var closePop=function(){ var o=document.getElementById('me-pop'); if(o) o.remove(); };
     mv.addEventListener('click',function(e){ if(ME.live){ var op=e.target.closest('[data-열기]'); if(op){ closePop(); var tg=op.getAttribute('data-열기'), where=op.getAttribute('data-위치')||'아래'; if(!declMods()[tg]){ toast('겹쳐 열 모듈 '+tg+'이 없습니다'); return; }
         var pop=el('div'); pop.id='me-pop'; var r=op.getBoundingClientRect(), cr=cv.getBoundingClientRect(); var pb=mvBox(declHtml(tg,{},[],{state:parseVs(ME.vs)}),0,0); var pmv=pb.querySelector('.mv'); pmv.style.height='auto'; pmv.style.zoom=String(ME.zoom); pmv.style.background='var(--색-흰)'; pmv.style.boxShadow='var(--그림자-떠있음)'; pmv.style.borderRadius='var(--모서리-기본)'; pmv.style.padding='var(--간격-기본)';
