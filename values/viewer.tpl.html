@@ -760,6 +760,11 @@ function showLayer(){ document.body.classList.remove('fitv');
     var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent=''; o.className='wrap'+((l.frame||l.mods||l.board||l.menu||l.view)?' wide':'');
     var ctx=document.getElementById('tbctx'), ip=document.getElementById('infopanel'); ctx.hidden=false; ip.hidden=true; ip.textContent='';
     document.getElementById('ctx2').textContent=''; document.getElementById('ctxtools').textContent=''; document.getElementById('ctx3').textContent=''; document.getElementById('ctx3row').hidden=true;
+    /* 이 브라우저에 고친 모듈이 저장소 새 판을 가리면 알림 + 한 번에 저장소 판으로(대표 261216) */
+    if(curLayer==='모듈'||curLayer==='보기'){ var FMx=fileMods(), shadow=Object.keys(UMODS||{}).filter(function(k){ return FMx[k]&&JSON.stringify(FMx[k])!==JSON.stringify(UMODS[k]); });
+      if(shadow.length){ var bn=el('div'); bn.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border:1px solid var(--ui-line);border-left:3px solid var(--ui-accent);border-radius:8px;background:var(--ui-panel);font-size:13px';
+        bn.appendChild(el('span',null,'이 브라우저에서 고친 모듈 '+shadow.length+'개('+shadow.slice(0,6).join(', ')+(shadow.length>6?' …':'')+')가 저장소 새 판 대신 보이고 있습니다.'));
+        var bb=el('button',null,'모두 저장소 판으로'); bb.type='button'; bb.onclick=function(){ if(!confirm('고친 모듈 '+shadow.length+'개를 지우고 저장소 판으로 돌릴까요? (되돌리기 ↶로 다시 살릴 수 있음)')) return; shadow.forEach(function(k){ delete UMODS[k]; }); umSave(); showLayer(); toast('저장소 판으로 돌렸습니다'); }; bn.appendChild(bb); o.appendChild(bn); } }
     /* 머리 구조: 1차(층) → 2차(그 층의 하위 탭, 왼쪽부터) → 3차(필요할 때만). 오른쪽 끝에는 설명 · 돌아가기 */
     var left=document.getElementById('ctxtools');
     var info=el('button','ctxi','ⓘ 설명'); info.type='button'; info.setAttribute('aria-expanded','false');
@@ -1857,13 +1862,14 @@ function frameBench(w){ document.body.classList.add('fitv'); meCss();
   if(FB.item==='로그인 / 대문'){ var sg=el('div','me-seg'); ['로그인','대문'].forEach(function(x){ var b=el('button',null,x); b.type='button'; b.setAttribute('aria-pressed',String(FB.login===x)); b.onclick=function(){ FB.login=x; FB.pop=null; showLayer(); }; sg.appendChild(b); }); bar.appendChild(sg); }
   else { var ab=el('button',null,FB.st.보조창?'보조창 닫기':'보조창 열기'); ab.type='button'; ab.onclick=function(){ FB.st.보조창=FB.st.보조창?false:true; showLayer(); }; bar.appendChild(ab); }
   if(FB.item!=='로그인 / 대문'){ bar.appendChild(el('span','pv-note','동시 접속')); var cs=el('div','me-seg'); [1,2,3].forEach(function(n){ var b=el('button',null,n+'명'); b.type='button'; b.setAttribute('aria-pressed',String(FB.crowd===n)); b.onclick=function(){ FB.crowd=n; showLayer(); }; cs.appendChild(b); }); bar.appendChild(cs); }
+  if(FB.item!=='로그인 / 대문'){ var fsg=el('div','me-seg'); [['기본 틀',false],['내가 고친 틀',true]].forEach(function(x){ var b=el('button',null,x[0]); b.type='button'; b.title=x[1]?'틀 편집기에서 이 브라우저에 저장한 틀':'저장소에 있는 기본 틀(F01)'; b.setAttribute('aria-pressed',String(!!FB.mine===x[1])); b.onclick=function(){ FB.mine=x[1]; FB.pop=null; showLayer(); }; fsg.appendChild(b); }); bar.appendChild(fsg); }
   var rs=el('button',null,'처음으로'); rs.type='button'; rs.onclick=function(){ FB.st.관='본관'; FB.st.보조창=false; FB.login='로그인'; FB.pop=null; FB.log=[]; showLayer(); }; bar.appendChild(rs);
   C.appendChild(bar); var cv=el('div','me-cv'); cv.style.position='relative'; C.appendChild(cv);
   var R=el('div'); R.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-left:1px solid var(--ui-line);overflow:auto';
   FB.st.작업중=[['예','뜻-상태-정상-점'],['A','색-보라-5'],['B','뜻-상태-완료-점']].slice(0,FB.crowd).map(function(x){ return {글자:x[0],바탕:x[1]}; });
   var html, W=1280, H=800;
   if(FB.item==='로그인 / 대문'){ html='<div style="display:flex;flex-direction:column;height:100%">'+(FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원,통계:[['3','관'],['13','재원생'],['2','강사']],관들:[['본','뜻-강조-연한바탕','뜻-강조','본관','재원 13명 · 강사 2명','본관','고름'],['2','뜻-상태-정상-바탕','뜻-상태-정상-글자','2관','재원 0명','2관',''],['3','뜻-상태-경고-바탕','뜻-상태-경고-글자','3관','재원 0명','3관','']]}):declHtml('M24',{'학원 이름':FB.st.학원}))+'</div>'; }
-  else html=frameHtml(FS.frames[FB.st.틀]?FS.frames[FB.st.틀].노드:FS.frames.F01.노드,FB.st,false);
+  else { var FR=FB.mine?FS.frames:fsDefault().frames; html=frameHtml(FR[FB.st.틀]?FR[FB.st.틀].노드:FR.F01.노드,FB.st,false); } /* 시험대는 늘 기본 틀(대표 261216 '달라진 게 없는데' — 브라우저에 고친 틀이 가렸음), 고친 틀은 골라서 봄 */
   var bx=mvBox(html,W,H); var mv=bx.querySelector('.mv'); cv.style.cssText='flex:1;overflow:hidden;display:grid;place-items:center;padding:20px;position:relative'; cv.appendChild(bx);
   /* 보기에서 조립(대표 261216): 로그인 소개 판 뒤 큰 원 장식 — 알맹이는 값만(옛 520 원 · 두께 72 · 강조 4% → 창폭-기본 · 간격-표들여쓰기 · 색-파랑-2, 값 후보는 틀-판단에) */
   /* 보기에서 조립: 대문 사진 판 = 관 사진(자산) + 왼→오 그늘(회색-9 90 · 60 · 10 → 없음, 값 후보 그늘-사진) — 사진 바꾸기 신호로 넘김 */
