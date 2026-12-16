@@ -787,11 +787,13 @@ function tokenMap(){
 }
 /* 값 이름 변수를 입힌 화면 한 장(.mv) — 부품 · 모듈 CSS는 같이 싣는다 */
 var MODOV={}; try{ MODOV=JSON.parse(localStorage.getItem('hada-mod-ov-v1')||'{}')||{}; }catch(e){ MODOV={}; }
-var HIST=[JSON.stringify(MODOV)], HI=0;
-function modOvSave(){ var j=JSON.stringify(MODOV); try{ localStorage.setItem('hada-mod-ov-v1',j); }catch(e){} if(HIST[HI]!==j){ HIST=HIST.slice(0,HI+1); HIST.push(j); HI=HIST.length-1; } }
-function modOvGo(d){ var n=HI+d; if(n<0||n>=HIST.length) return false; HI=n; MODOV=JSON.parse(HIST[HI]); try{ localStorage.setItem('hada-mod-ov-v1',HIST[HI]); }catch(e){} return true; }
+var HIST=[], HI=-1;
+function snap(){ var j=JSON.stringify({m:MODOV,u:(typeof USERPARTS==='undefined'?[]:USERPARTS)}); if(HI<0){ HIST=[j]; HI=0; return; } if(HIST[HI]!==j){ HIST=HIST.slice(0,HI+1); HIST.push(j); HI=HIST.length-1; } }
+function modOvSave(){ try{ localStorage.setItem('hada-mod-ov-v1',JSON.stringify(MODOV)); }catch(e){} snap(); }
+function modOvGo(d){ var n=HI+d; if(n<0||n>=HIST.length) return false; HI=n; var o=JSON.parse(HIST[HI]); MODOV=o.m||{}; USERPARTS=o.u||[]; try{ localStorage.setItem('hada-mod-ov-v1',JSON.stringify(MODOV)); localStorage.setItem('hada-user-parts-v1',JSON.stringify(USERPARTS)); }catch(e){} return true; }
 /* 부품 모양을 값 이름으로 다시 고른 것(모듈별 · 부품별 · 속성별). 값 이름만 저장한다 */
-function modOvCss(){ var out=''; Object.keys(MODOV).forEach(function(m){ Object.keys(MODOV[m]).forEach(function(c){ Object.keys(MODOV[m][c]).forEach(function(pr){ var v=MODOV[m][c][pr]; if(!v) return; out+=(m==='부품'?'.mv .'+c:'.mv [data-모듈="'+m+'"] .'+c+',.mv [data-모듈="'+m+'"].'+c)+'{'+pr+':'+(v.charAt(0)==='='?v.slice(1):'var(--'+v+')')+' !important}\n'; }); }); }); return out; }
+function isUserRootKey(c){ return USERPARTS.some(function(u){ return c===familyClass(u.code)+'.'+styleClass(u); }); }
+function modOvCss(){ var out=''; Object.keys(MODOV).forEach(function(m){ Object.keys(MODOV[m]).forEach(function(c){ if(m==='부품'&&isUserRootKey(c)) return; Object.keys(MODOV[m][c]).forEach(function(pr){ var v=MODOV[m][c][pr]; if(!v) return; out+=(m==='부품'?'.mv .'+c:'.mv [data-모듈="'+m+'"] .'+c+',.mv [data-모듈="'+m+'"].'+c)+'{'+pr+':'+(v.charAt(0)==='='?v.slice(1):'var(--'+v+')')+' !important}\n'; }); }); }); return out; }
 function widthBand(w){ var a=eff('폭','칸폭-좁은-끝'), b=eff('폭','칸폭-보통-끝'); return w<=a?'좁음':(w<=b?'보통':'넓음'); }
 /* 레이어 보기: 지금 층의 칸 나눔만 겹쳐 보인다. 모듈 · 부품 화면 = 배치 칸(점선) + 부품(파랑, 부품 안쪽 조각은 숨김). 틀 화면 = 배치 칸 + 모듈(초록, 모듈 안쪽은 숨김) */
 /* 코드: 부품 P01~ · 모듈 M01~ (한 번 정하면 바뀌거나 다시 쓰지 않는다). 부품 클래스 이름으로 부품을 찾는다 */
@@ -877,7 +879,8 @@ function wrapModule(name,html){
   return '<div class="m-입구 m-단독"><section class="m-입구판">'+html+'</section></div>';
 }
 var USERPARTS=[]; try{ USERPARTS=JSON.parse(localStorage.getItem('hada-user-parts-v1')||'[]')||[]; }catch(e){ USERPARTS=[]; }
-function userPartsSave(){ try{ localStorage.setItem('hada-user-parts-v1',JSON.stringify(USERPARTS)); }catch(e){} }
+function userPartsSave(){ try{ localStorage.setItem('hada-user-parts-v1',JSON.stringify(USERPARTS)); }catch(e){} snap(); }
+snap();
 var BPROPS=[['글자꼴','font','글자꼴-'],['글 색','color','뜻-'],['바탕','background','뜻-'],['모서리','border-radius','모서리-'],['선','border','선-'],['테두리 색','border-color','뜻-'],['안쪽 여백','padding','간격-'],['그림자','box-shadow','그림자-'],['투명도','opacity','투명-']];
 function tokenNames(prefix){ var tm=tokenMap(), out=[]; Object.keys(tm).forEach(function(k){ var n=k.slice(2); if(prefix==='뜻-'){ if(n.indexOf('뜻-')===0||n.indexOf('색-')===0) out.push(n); } else if(n.indexOf(prefix)===0) out.push(n); }); return out; }
 function familyClass(code){ var f=null; if(MODS&&MODS.parts) Object.keys(MODS.parts).forEach(function(k){ var P=MODS.parts[k]; if(P['코드']===code&&P['조립']){ var m=/class="(p-[^"\s]+)/.exec(P['조립']['템플릿']); if(m) f=m[1]; } }); return f||('p-'+code); }
@@ -1184,9 +1187,10 @@ function modulesView(){
   var cvs=el('div'); cvs.style.cssText='overflow:auto;background:var(--ui-code);padding:14px 20px 0;display:flex;flex-direction:column;gap:10px;min-width:0';
   var tb=el('div'); tb.style.cssText='display:flex;align-items:center;gap:6px'; var ttl=el('span','pv-note',''); ttl.style.flex='1'; tb.appendChild(ttl);
   var tbtn=function(txt,tt,fn){ var b=el('button',null,txt); b.type='button'; b.title=tt; b.style.cssText='padding:3px 9px;border-radius:6px'; b.onclick=fn; tb.appendChild(b); return b; };
-  var bUndo=tbtn('↶','되돌리기 (Ctrl+Z)',function(){ if(modOvGo(-1)){ draw(); } }), bRedo=tbtn('↷','다시 하기 (Ctrl+Shift+Z)',function(){ if(modOvGo(1)){ draw(); } }), bClr=tbtn('✕','선택 풀기 (ESC)',function(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); });
+  var afterUndo=function(){ draw(); if(isP){ if(window.__drawList) window.__drawList(); if(window.__drawEdit) window.__drawEdit(); } toast('되돌리기/다시 하기'); };
+  var bUndo=tbtn('↶','되돌리기 (Ctrl+Z)',function(){ if(modOvGo(-1)) afterUndo(); else toast('더 되돌릴 것이 없습니다'); }), bRedo=tbtn('↷','다시 하기 (Ctrl+Shift+Z)',function(){ if(modOvGo(1)) afterUndo(); else toast('더 다시 할 것이 없습니다'); }), bClr=tbtn('✕','선택 풀기 (ESC)',function(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); });
   window.__hist=function(){ bUndo.disabled=HI<=0; bRedo.disabled=HI>=HIST.length-1; ttl.textContent=codeName(mi['코드'],(mi['이름']||cm))+' · '+(autoW?'내용만큼':mw+'px'); };
-  var kz=function(e){ if(!document.body.contains(stage)){ document.removeEventListener('keydown',kz); return; } var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA') return; if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); if(modOvGo(e.shiftKey?1:-1)) draw(); } }; document.addEventListener('keydown',kz);
+  var kz=function(e){ if(!document.body.contains(stage)){ document.removeEventListener('keydown',kz); return; } var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA') return; if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); if(modOvGo(e.shiftKey?1:-1)) afterUndo(); else toast(e.shiftKey?'더 다시 할 것이 없습니다':'더 되돌릴 것이 없습니다'); } }; document.addEventListener('keydown',kz);
   stage.style.cssText=isP?'min-width:0;align-self:flex-start;max-width:100%':'min-width:0;background:var(--ui-panel);box-shadow:0 2px 10px rgba(0,0,0,.12);border-radius:4px;align-self:flex-start;max-width:100%';
   ctl.className=''; ctl.style.cssText='position:sticky;bottom:12px;align-self:center;display:flex;flex-wrap:nowrap;white-space:nowrap;gap:8px;align-items:center;padding:6px 14px;background:var(--ui-panel);border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.18);margin-top:auto;z-index:6';
   var padb=el('div'); padb.style.height='48px'; padb.style.flex='none';
