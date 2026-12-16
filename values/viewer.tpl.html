@@ -898,7 +898,7 @@ function nodeHtml(n,path,isRoot,rec,rt){
   if(n.type==='아이콘'){ iconSync(); var svg=(MODS.assets||{})[n['이름']]||''; return '<span'+np+' style="display:inline-flex;width:24px;height:24px;flex:none;align-items:center;justify-content:center">'+svg.replace('<svg ','<svg width="24" height="24" ')+'</span>'; }
   var col=n['방향']!=='가로', kids=(n.안||[]).map(function(c,i){ return nodeHtml(c,path.concat([i]),false,rec,rt); }).join('');
   var st='display:flex;flex-direction:'+(col?'column':'row')+';'+(n['간격']?'gap:var(--'+n['간격']+');':'');
-  if(isRoot){ var vv=rec['값']||{}; st+=(vv['선']?'':'border:var(--선-테두리);')+(vv['바탕']?'':'background:var(--색-회색-1);')+(n['안']&&n['안'].length?'padding:var(--간격-묶음);':'width:160px;height:80px;'); return '<div class="'+rt+' '+styleClass(rec)+'"'+np+' style="'+st+'">'+kids+'</div>'; }
+  if(isRoot){ var vv=rec['값']||{}; st+=(vv['선']?'':'border:var(--선-테두리);')+(vv['바탕']?'':'background:var(--색-회색-1);')+(n['안']&&n['안'].length?(vv['안쪽 여백']?'':'padding:var(--간격-묶음);'):'width:160px;height:80px;'); return '<div class="'+rt+' '+styleClass(rec)+'"'+np+' style="'+st+'">'+kids+'</div>'; }
   if(!(n['안']||[]).length) st+='min-width:48px;min-height:32px;border:1px dashed #9a9a92;';
   return '<div'+np+' style="'+st+'">'+kids+'</div>'; }
 function nodeMenu(ev,rec,path,done){ var old=document.getElementById('ctxadd'); if(old) old.remove(); var m=el('div'); m.id='ctxadd'; m.style.cssText='position:fixed;z-index:50;left:'+ev.clientX+'px;top:'+ev.clientY+'px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;min-width:170px';
