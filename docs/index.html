@@ -218,7 +218,7 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 
 <header class="topbar" id="topbar">
   <div class="tbin">
-    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">ffddb5c · 2026-12-16 15:39</span>
+    <strong class="tbname">하다 관리</strong><span id="buildTag" style="font-size:10.5px;color:var(--ui-sub);white-space:nowrap" title="지금 보고 있는 페이지의 빌드(저장소 커밋 · 만든 시각)">d38d815 · 2026-12-16 15:40</span>
     <nav class="layers" id="layers" aria-label="층"></nav>
     <span class="tbcur" id="tbcur"></span>
     <button type="button" id="tbfold" class="tbfold" aria-expanded="true" title="머리 접기 / 펼치기">접기 ▴</button>
@@ -974,7 +974,8 @@ function iconNames(){ var o=[]; var g=((DATA['아이콘']||{})['아이콘']||{})
 function escH(t){ return String(t==null?'':t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
 function nodeHtml(n,path,isRoot,rec,rt){
   var np=' data-np="'+path.join('.')+'"', own=isRoot?'':boxDecls(n['값']);
-  if(n.type==='텍스트') return '<div class="p-글 '+(n['종류']||'본문')+(n['강조']?' 강조':'')+'"'+np+(own?' style="'+own+'"':'')+'>'+escH(n['글'])+'</div>';
+  /* 넘침(대표 261216): 칸이 좁아지면 줄바꿈 · 말줄임(…) · 두 줄까지 — 부품에서 정해 온다 */
+  if(n.type==='텍스트'){ var ovf=n['넘침']==='말줄임'?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;':(n['넘침']==='두 줄'?'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;':''); var st=own+ovf; return '<div class="p-글 '+(n['종류']||'본문')+(n['강조']?' 강조':'')+'"'+np+(st?' style="'+st+'"':'')+(n['넘침']&&n['넘침']!=='줄바꿈'?' title="'+escH(n['글']).replace(/"/g,'&quot;')+'"':'')+'>'+escH(n['글'])+'</div>'; }
   if(n.type==='아이콘'){ iconSync(); var svg=(MODS.assets||{})[n['이름']]||''; var isz=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)'; return '<span'+np+' style="display:inline-flex;width:'+isz+';height:'+isz+';flex:none;align-items:center;justify-content:center;'+own+'">'+svg.replace('<svg ','<svg width="100%" height="100%" ')+'</span>'; }
   var kids=(n.안||[]).map(function(c,i){ return nodeHtml(c,path.concat([i]),false,rec,rt); }).join('');
   var st=flexCss(n);
@@ -1322,7 +1323,7 @@ function modulesView(){
         h+=grpH('선','선 · 채우기',bd);
         h+=grpH('배치','배치 (안의 요소들)',rowH('방향',segH('방향',['가로','세로'],nd['방향']||'세로'))+rowH('사이 간격','<select data-nk="간격">'+optH('간격-',nd['간격'],'없음')+'</select>')+rowH('가로 정렬',segH('가로 정렬',['왼쪽','가운데','오른쪽'],nd['가로 정렬']))+rowH('세로 정렬',segH('세로 정렬',['위','가운데','아래'],nd['세로 정렬']))+'<div class="pv-note">캔버스의 초록 띠가 요소 사이 간격입니다.</div>');
       } else if(nd.type==='텍스트'){
-        h+=grpH('글','글',rowH(nd['받음']?'미리보기':'글','<input type="text" data-txt="1" value="'+escT(nd['글']||'')+'">')+rowH('',recvSeg('node','글',nd['받음']))+rowH('종류','<select data-nk="종류">'+['표지','타이틀','본문제목','본문소제목','본문','세부설명'].map(function(k){ return '<option'+(k===(nd['종류']||'본문')?' selected':'')+'>'+k+'</option>'; }).join('')+'</select>')+rowH('굵기',segH('강조',['보통','강조'],nd['강조']?'강조':'보통'))+colorRow(v,'글 색','글자 색','기본'));
+        h+=grpH('글','글',rowH(nd['받음']?'미리보기':'글','<input type="text" data-txt="1" value="'+escT(nd['글']||'')+'">')+rowH('',recvSeg('node','글',nd['받음']))+rowH('종류','<select data-nk="종류">'+['표지','타이틀','본문제목','본문소제목','본문','세부설명'].map(function(k){ return '<option'+(k===(nd['종류']||'본문')?' selected':'')+'>'+k+'</option>'; }).join('')+'</select>')+rowH('굵기',segH('강조',['보통','강조'],nd['강조']?'강조':'보통'))+rowH('좁을 때',segH('넘침',['줄바꿈','말줄임','두 줄'],nd['넘침']||'줄바꿈'))+colorRow(v,'글 색','글자 색','기본'));
         h+=grpH('여백','바깥 여백',sidesH(v,'바깥 여백','바깥 여백','없음'));
       } else {
         var iconSel='<select data-nk="이름">'+iconNames().map(function(k){ return '<option'+(k===nd['이름']?' selected':'')+'>'+escT(k)+'</option>'; }).join('')+'</select>';
