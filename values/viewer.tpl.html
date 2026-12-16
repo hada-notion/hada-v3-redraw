@@ -1198,7 +1198,7 @@ function modulesView(){
     var findPath=function(obj,n,p){ if(n===obj) return p; var ks=n.안||[]; for(var i=0;i<ks.length;i++){ var r=findPath(obj,ks[i],p.concat([i])); if(r) return r; } return null; };
     var selectEl=function(sel){ if(sel&&sel.kind==='gap') sel={kind:'el',path:sel.parent}; if(!sel||!elSel||pstr(sel.path)!==pstr(elSel.path)){ link={}; focusSide=null; } elSel=sel; drawElems(); drawEdit(); partOverlay(); if(elSel) setLeftTab('선택한 부품'); };
     /* 레이어: 화면 순서대로, ⋮⋮ 잡고 끌면 순서 · 박스 안으로 */
-    var lbl=function(n,root,rc){ if(n.type==='텍스트') return ['T',(n['받음']?'⇄ '+n['받음']+' · ':'')+(n['글']||'(빈 글)'),n['종류']||'본문']; if(n.type==='아이콘') return ['◇',(n['받음']?'⇄ '+n['받음']+' · ':'')+String(n['이름']||'').replace(/^아이콘-/,''),'']; return ['▭',root?(rc.code+'-'+rc.style+' (박스)'):'박스',(n['방향']||'세로')+(n['간격']?' · '+String(n['간격']).replace('간격-',''):'')]; };
+    var lbl=function(n,root,rc){ if(n.type==='텍스트') return ['T',(n['받음']?'⇄ ':'')+(n['글']||'(빈 글)'),n['종류']||'본문']; if(n.type==='아이콘') return ['◇',(n['받음']?'⇄ ':'')+String(n['이름']||'').replace(/^아이콘-/,''),'']; return ['▭',root?(rc.code+'-'+rc.style+' (박스)'):'박스',(n['방향']||'세로')+(n['간격']?' · '+String(n['간격']).replace('간격-',''):'')]; };
     var clearDrop=function(){ [].forEach.call(document.querySelectorAll('.pk-lrow.db,.pk-lrow.da,.pk-lrow.di'),function(x){ x.classList.remove('db','da','di'); }); [].forEach.call(document.querySelectorAll('.pk-dline'),function(x){ x.remove(); }); [].forEach.call(stage.querySelectorAll('[data-np]'),function(x){ x.style.outline=''; }); };
     var dropMode=function(p,rect,x,y,rowAxis){ if(p==='') return 'into'; var rc=recSel(), n=rc&&nodeAt(rc,parr(p)); var t=rowAxis?(x-rect.left)/rect.width:(y-rect.top)/rect.height; if(n&&n.type==='박스'&&t>.25&&t<.75) return 'into'; return t<.5?'before':'after'; };
     var move=function(from,to,mode){ if(from===null||to==null||from===to||(to+'.').indexOf(from+'.')===0) return; var rc=recSel(); if(!rc) return; var R=ensureNode(rc), fa=parr(from), obj=nodeAt(rc,fa), tgt=nodeAt(rc,parr(to)), fp=nodeAt(rc,fa.slice(0,-1)); if(!obj||!tgt||!fp||!fp.안) return;
@@ -1264,10 +1264,9 @@ function modulesView(){
     var swH=function(key,prefix,cur,none,filt){ return '<select data-k="'+key+'" data-sw="'+prefix+'">'+optH(prefix,cur,none,filt)+'</select>'; };
     var stateOk=function(key){ return key==='글 색'?function(n){ return /-글자$/.test(n); }:function(n){ return /-(바탕|점)$/.test(n); }; };
     /* 받는 자리: 부품은 "여기는 밖에서 들어온다"만 표시(자리 이름 + 시험 값). 서버 명세 경로는 모듈에서 잇는다 */
-    var recvSeg=function(scope,key,on,b){ return '<div class="pk-seg">'+[['고정','🔒 고정'],['받음',b||'⇄ 받음']].map(function(x){ return '<button type="button" data-recv="'+scope+'" data-rk="'+key+'" data-v="'+x[0]+'" aria-pressed="'+((x[0]==='받음')===!!on)+'">'+x[1]+'</button>'; }).join('')+'</div>'; };
+    var recvSeg=function(scope,key,on,b){ return '<div class="pk-seg">'+[['고정','🔒 고정'],['받음','⇄ 명세']].map(function(x){ return '<button type="button" data-recv="'+scope+'" data-rk="'+key+'" data-v="'+x[0]+'" aria-pressed="'+((x[0]==='받음')===!!on)+'">'+x[1]+'</button>'; }).join('')+'</div>'; };
     var slotIn=function(scope,key,val){ return '<input type="text" data-slot="'+scope+'" data-rk="'+key+'" value="'+escT(val)+'" title="모듈에서 명세에 이을 때 쓰는 이름">'; };
-    var colorRow=function(v,key,label,none){ var rv=(v['받음']||{})[key]; if(!rv) return rowH(label,swH(key,'뜻-',v[key],none))+rowH('',recvSeg('val',key,false,'⇄ 상태 색'));
-      return rowH(label,recvSeg('val',key,true,'⇄ 상태 색'))+rowH('자리 이름',slotIn('val',key,rv))+rowH('시험 상태',swH(key,'뜻-상태-',v[key],'고르지 않음',stateOk(key)))+'<div class="pv-note">상태(새로움 · 정상 · 완료 · 경고 · 끝 · 비활성)는 서버가 보낸 값(예: 출석 결과)에 따라 모듈에서 바뀝니다. 여기서는 '+(key==='글 색'?'글자':'바탕 · 점')+' 색 중 하나를 시험으로 고릅니다.</div>'; };
+    var colorRow=function(v,key,label,none){ return rowH(label,swH(key,'뜻-',v[key],none))+rowH('',recvSeg('val',key,!!(v['받음']||{})[key])); };
     var drawEdit=function(){ insp.textContent=''; var rc=recSel();
       if(!rc){ if(!MODS.parts[cm]['조립']&&elSel&&pRoot()){ insp.appendChild(el('strong',null,'모서리')); insp.appendChild(genSel('모서리','모서리-',pKey(elSel.path),'border-radius')); } else insp.appendChild(el('div','pv-note',MODS.parts[cm]['조립']?'부품 목록에서 ＋ 추가로 만든 뒤 고르면 여기서 편집합니다.':'이 부품은 아직 변형별로만 보입니다. 화면에서 요소를 누르면 모서리만 고칠 수 있습니다.')); drawAux(); return; }
       if(!elSel){ insp.appendChild(el('div','pv-note','캔버스나 레이어에서 요소를 누르면 그 요소의 설정만 여기에 나옵니다.')); drawAux(); return; }
@@ -1284,11 +1283,11 @@ function modulesView(){
         h+=grpH('선','선 · 채우기',bd);
         h+=grpH('배치','배치 (안의 요소들)',rowH('방향',segH('방향',['가로','세로'],nd['방향']||'세로'))+rowH('사이 간격','<select data-nk="간격">'+optH('간격-',nd['간격'],'없음')+'</select>')+rowH('가로 정렬',segH('가로 정렬',['왼쪽','가운데','오른쪽'],nd['가로 정렬']))+rowH('세로 정렬',segH('세로 정렬',['위','가운데','아래'],nd['세로 정렬']))+'<div class="pv-note">캔버스의 초록 띠가 요소 사이 간격입니다.</div>');
       } else if(nd.type==='텍스트'){
-        h+=grpH('글','글',rowH('글 내용',recvSeg('node','글',nd['받음']))+(nd['받음']?rowH('자리 이름',slotIn('node','글',nd['받음']))+rowH('시험 글','<input type="text" data-txt="1" value="'+escT(nd['글']||'')+'">')+'<div class="pv-note">모듈에서 이 자리를 명세(예: 학원.이름)에 잇습니다. 시험 글은 여기서 볼 때만 씁니다.</div>':rowH('글','<input type="text" data-txt="1" value="'+escT(nd['글']||'')+'">'))+rowH('종류','<select data-nk="종류">'+['표지','타이틀','본문소제목','본문','세부설명'].map(function(k){ return '<option'+(k===(nd['종류']||'본문')?' selected':'')+'>'+k+'</option>'; }).join('')+'</select>')+colorRow(v,'글 색','글자 색','기본'));
+        h+=grpH('글','글',rowH(nd['받음']?'미리보기':'글','<input type="text" data-txt="1" value="'+escT(nd['글']||'')+'">')+rowH('',recvSeg('node','글',nd['받음']))+rowH('종류','<select data-nk="종류">'+['표지','타이틀','본문소제목','본문','세부설명'].map(function(k){ return '<option'+(k===(nd['종류']||'본문')?' selected':'')+'>'+k+'</option>'; }).join('')+'</select>')+colorRow(v,'글 색','글자 색','기본'));
         h+=grpH('여백','바깥 여백',sidesH(v,'바깥 여백','바깥 여백','없음'));
       } else {
         var iconSel='<select data-nk="이름">'+iconNames().map(function(k){ return '<option'+(k===nd['이름']?' selected':'')+'>'+escT(k)+'</option>'; }).join('')+'</select>';
-        h+=grpH('아이콘','아이콘',rowH('모양',recvSeg('node','아이콘',nd['받음']))+(nd['받음']?rowH('자리 이름',slotIn('node','아이콘',nd['받음']))+rowH('시험 모양',iconSel)+'<div class="pv-note">모듈에서 이 자리를 줄의 아이콘 칸(12개 모양 중 하나)이나 자동 근거에 잇습니다.</div>':rowH('',iconSel))+colorRow(v,'글 색','색','기본'));
+        h+=grpH('아이콘','아이콘',rowH('모양',iconSel)+rowH('',recvSeg('node','아이콘',nd['받음']))+colorRow(v,'글 색','색','기본'));
         h+=grpH('여백','바깥 여백',sidesH(v,'바깥 여백','바깥 여백','없음'));
       }
       insp.innerHTML=h; [].forEach.call(insp.querySelectorAll('select[data-sw]'),function(sl){ sl.parentNode.insertBefore(swatchPick(sl,sl.getAttribute('data-sw')),sl.nextSibling); });
@@ -1312,7 +1311,7 @@ function modulesView(){
         if(!now){ if(key==='모서리') delete v['모서리 개별']; if(o[keys[0]]) v[key]=o[keys[0]]; else delete v[key]; if(key==='안쪽 여백') focusSide=null; refresh(); } else drawEdit(); return; }
       var rb=e.target.closest('[data-recv]'); if(rb){ var nd1=nodeAt(rc,elSel.path), v1=vOf(rc,elSel.path), rk=rb.getAttribute('data-rk'), on=rb.getAttribute('data-v')==='받음';
         if(rb.getAttribute('data-recv')==='node'){ if(on) nd1['받음']=nd1['받음']||rk; else delete nd1['받음']; }
-        else { if(on){ v1['받음']=v1['받음']||{}; v1['받음'][rk]=v1['받음'][rk]||'상태'; if(!/^뜻-상태-/.test(v1[rk]||'')) v1[rk]=tokenNames('뜻-상태-').filter(stateOk(rk))[0]; } else if(v1['받음']){ delete v1['받음'][rk]; if(!Object.keys(v1['받음']).length) delete v1['받음']; } }
+        else { if(on){ v1['받음']=v1['받음']||{}; v1['받음'][rk]=rk; } else if(v1['받음']){ delete v1['받음'][rk]; if(!Object.keys(v1['받음']).length) delete v1['받음']; } }
         if(elSel.path.length&&nd1.값&&!Object.keys(nd1.값).length) delete nd1.값; refresh(); return; }
       var b=e.target.closest('.pk-seg button'); if(b){ var nd=nodeAt(rc,elSel.path), k=b.getAttribute('data-nk'), val=b.getAttribute('data-v'); if(nd[k]===val&&k!=='방향') delete nd[k]; else nd[k]=val; refresh(); return; }
       var a=e.target.closest('[data-act]'); if(a) act(a.getAttribute('data-act')); });
