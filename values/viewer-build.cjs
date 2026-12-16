@@ -43,6 +43,7 @@ const assets = {};
 if (fs.existsSync(assetDir)) {
   for (const n of fs.readdirSync(assetDir)) {
     if (n.endsWith('.svg')) assets[n.replace(/\.svg$/, '')] = fs.readFileSync(path.join(assetDir, n), 'utf8').trim();
+    if (/\.(webp|png|jpg)$/.test(n)) assets[n.replace(/\.(webp|png|jpg)$/, '')] = 'data:image/' + n.split('.').pop().replace('jpg', 'jpeg') + ';base64,' + fs.readFileSync(path.join(assetDir, n)).toString('base64'); // 사진 자산(예시 그림) — 그림 요소 · 대문 사진
     if (n === '아이콘.json') { const ic = JSON.parse(fs.readFileSync(path.join(assetDir, n), 'utf8')); for (const k in ic) assets['아이콘-' + k] = ic[k]; }
   }
 }

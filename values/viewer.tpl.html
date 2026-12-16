@@ -856,7 +856,7 @@ function mvBox(html,w,h){
   var host=el('div','mvhost'); var mv=el('div','mv'); mv.style.width=w?w+'px':'fit-content'; mv.style.height=h+'px'; if(w) mv.setAttribute('data-폭',widthBand(w)); mv.innerHTML=html;
   var tm=tokenMap(); Object.keys(tm).forEach(function(k){ mv.style.setProperty(k,tm[k]); });
   mv.style.fontFamily='var(--글꼴-기본)'; host.appendChild(mv);
-  var css=document.createElement('style'); css.textContent=MODS.css+'\n'+userPartCss()+'\n'+modOvCss(); host.appendChild(css); return host;
+  var css=document.createElement('style'); css.textContent=MODS.css+'\n'+userPartCss()+'\n'+modOvCss()+'\n.mv [data-신호]:focus{outline:none}.mv [data-신호]:focus-visible{outline:var(--선-초점);outline-offset:2px;border-radius:var(--모서리-기본)}'; host.appendChild(css); return host;
 }
 /* 입력 묶음 글(JSON)을 고치면 바로 다시 그리는 작은 칸 */
 function jsonEditor(obj,onChange){
@@ -948,6 +948,8 @@ function familyClass(code){ var f=null; if(MODS&&MODS.parts) Object.keys(MODS.pa
 var SIDES_G=['상','하','좌','우'], CORN_G=['좌상','우상','우하','좌하'];
 function four4(v,keys){ var o={}; keys.forEach(function(k,i){ o[k]=!v?'':(typeof v==='string'?v:(Array.isArray(v)?(v[i]||''):(v[k]||''))); }); return o; }
 function resolveTok(tm,k){ var v=String(tm[k]===undefined?'':tm[k]), n=0; while(/var\(--[^)]+\)/.test(v)&&n++<6) v=v.replace(/var\((--[^)]+)\)/g,function(a,q){ return tm[q]!==undefined?tm[q]:a; }); return v; }
+/* 색 + 투명 단계(값표 '투명' 설명: ⟦색이름/단계⟧, 예 색-회색-9/40) — 색 이름 하나는 그대로 var() */
+function colorVar(x){ var m=/^(.+)\/(\d0)$/.exec(String(x||'')); return m?'color-mix(in srgb, var(--'+m[1]+') var(--투명-'+m[2]+'), transparent)':'var(--'+x+')'; }
 function boxDecls(v){ v=v||{}; var o='', vr=function(x){ return (x&&x!=='없음')?'var(--'+x+')':'0'; };
   if(v['안쪽 여백']){ var p=four4(v['안쪽 여백'],SIDES_G); o+='padding:'+['상','우','하','좌'].map(function(k){ return vr(p[k]); }).join(' ')+';'; }
   if(v['바깥 여백']){ var m=four4(v['바깥 여백'],SIDES_G); o+='margin:'+['상','우','하','좌'].map(function(k){ return vr(m[k]); }).join(' ')+';'; }
@@ -955,9 +957,9 @@ function boxDecls(v){ v=v||{}; var o='', vr=function(x){ return (x&&x!=='없음'
   if(v['크기']&&v['크기']!=='없음') o+='width:var(--'+v['크기']+');height:var(--'+v['크기']+');flex:none;box-sizing:border-box;'; /* 정사각 크기(아바타 · 색 점) — 값 이름만 */
   if(v['선']==='없음') o+='border-style:none;';
   else if(v['선']){ o+='border:var(--'+v['선']+');'; var on=v['테두리 쪽']; if(on&&on.length<4) [['상','top'],['하','bottom'],['좌','left'],['우','right']].forEach(function(s){ if(on.indexOf(s[0])<0) o+='border-'+s[1]+'-style:none;'; }); }
-  if(v['테두리 색']&&v['선']!=='없음') o+='border-color:var(--'+v['테두리 색']+');';
+  if(v['테두리 색']&&v['선']!=='없음') o+='border-color:'+colorVar(v['테두리 색'])+';';
   if(v['바탕']==='없음') o+='background:transparent;';
-  [['글자꼴','font'],['글 색','color'],['바탕','background'],['그림자','box-shadow'],['투명도','opacity']].forEach(function(b){ if(v[b[0]]&&v[b[0]]!=='없음') o+=b[1]+':var(--'+v[b[0]]+');'; });
+  [['글자꼴','font'],['글 색','color'],['바탕','background'],['그림자','box-shadow'],['투명도','opacity']].forEach(function(b){ if(v[b[0]]&&v[b[0]]!=='없음') o+=b[1]+':'+(b[0]==='글 색'||b[0]==='바탕'?colorVar(v[b[0]]):'var(--'+v[b[0]]+')')+';'; });
   if(v['정렬']) o+='text-align:'+v['정렬']+';';
   return o; }
 function flexCss(n){ var col=n['방향']!=='가로', H={'왼쪽':'flex-start','가운데':'center','오른쪽':'flex-end'}, V={'위':'flex-start','가운데':'center','아래':'flex-end'}, h=H[n['가로 정렬']], vv=V[n['세로 정렬']];
@@ -983,7 +985,7 @@ function nodeHtml(n,path,isRoot,rec,rt){
   /* 넘침(대표 261216): 칸이 좁아지면 줄바꿈 · 말줄임(…) · 두 줄까지 — 부품에서 정해 온다 */
   if(n.type==='텍스트'){ var ovf=n['넘침']==='말줄임'?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;':(n['넘침']==='두 줄'?'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;':''); var st=own+ovf; return '<div class="p-글 '+(n['종류']||'본문')+(n['강조']?' 강조':'')+'"'+np+(st?' style="'+st+'"':'')+(n['넘침']&&n['넘침']!=='줄바꿈'?' title="'+escH(n['글']).replace(/"/g,'&quot;')+'"':'')+'>'+escH(n['글'])+'</div>'; }
   /* 그림(대표 261216 — 엔진이 못 그리면 그릴 수 있게): 자산(parts/자산/*.svg — 로고 · google …)을 높이(값 이름)에 맞춰 그린다. 폭은 그림 비율대로, '맞춤 채움'이면 칸 폭을 채움. 자산이 없으면 회색 그림 자리 */
-  if(n.type==='그림'){ var gs=(MODS.assets||{})[n['이름']]||'', gh=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)', fill=n['맞춤']==='채움';
+  if(n.type==='그림'){ var gs=(MODS.assets||{})[n['이름']]||''; if(/^data:image\//.test(gs)) gs='<svg viewBox="0 0 4 3"><image href="'+gs+'" width="4" height="3" preserveAspectRatio="xMidYMid slice"/></svg>'; var _g=0, gh=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)', fill=n['맞춤']==='채움';
     if(!gs) return '<span'+np+' style="display:block;'+(fill?'width:100%;':'width:'+gh+';')+'height:'+gh+';background:var(--색-회색-2);border-radius:var(--모서리-작은);flex:'+(fill?'1 1 auto':'none')+';'+own+'"></span>';
     return '<span'+np+' style="display:inline-flex;height:'+gh+';'+(fill?'width:100%;':'')+'flex:none;align-items:center;'+own+'">'+gs.replace('<svg ','<svg height="100%" style="width:'+(fill?'100%':'auto')+';display:block" ')+'</span>'; }
   if(n.type==='아이콘'){ iconSync(); var svg=(MODS.assets||{})[n['이름']]||''; var isz=n['크기']?'var(--'+n['크기']+')':'var(--아이콘크기-큰)'; return '<span'+np+' style="display:inline-flex;width:'+isz+';height:'+isz+';flex:none;align-items:center;justify-content:center;'+own+'">'+svg.replace('<svg ','<svg width="100%" height="100%" ')+'</span>'; }
@@ -1456,6 +1458,8 @@ function modulesView(){
 /* 틀 · 모듈 그림 위에서: 마우스를 올리면 모듈 이름과 안내, 더블클릭하면 그 모듈의 수정 화면으로 이동 */
 var tip=document.createElement('div'); tip.id='modtip'; tip.hidden=true; document.body.appendChild(tip); var hoverEl=null;
 function modOf(e){ var t=e.target; return t&&t.closest?t.closest('[data-모듈]'):null; }
+/* 키보드(대조 E6): 신호 칸은 Tab으로 가고 Enter · Space = 누름 */
+document.addEventListener('keydown',function(e){ if(e.key!=='Enter'&&e.key!==' ') return; var t=e.target; if(t&&t.matches&&t.matches('.mv [data-신호]')){ e.preventDefault(); t.click(); } });
 document.addEventListener('mouseover',function(e){ var m=modOf(e); if(m===hoverEl) return; if(hoverEl) hoverEl.classList.remove('mhov'); hoverEl=m; if(!m||!MODS||!m.closest('.mv')||curLayer==='모듈'||curLayer==='부품'||(curLayer==='보기'&&typeof VB!=='undefined'&&!VB.lines)){ tip.hidden=true; return; } var k=m.getAttribute('data-모듈'), dm=declMods()[k], mi=dm?{이름:k+' '+dm.이름,안내:dm.설명}:((MODS.meta||{})[k]||{}); m.classList.add('mhov'); tip.textContent=''; var h=el('strong',null,mi['이름']||k); tip.appendChild(h); if(mi['안내']) tip.appendChild(el('div',null,mi['안내'])); tip.appendChild(el('div','tipk','더블클릭하면 이 모듈의 수정 화면으로 이동')); tip.hidden=false; });
 document.addEventListener('mousemove',function(e){ if(tip.hidden) return; var x=e.clientX+14, y=e.clientY+16; var w=tip.offsetWidth, h=tip.offsetHeight; if(x+w>window.innerWidth-8) x=e.clientX-w-14; if(y+h>window.innerHeight-8) y=e.clientY-h-16; tip.style.left=Math.max(8,x)+'px'; tip.style.top=Math.max(8,y)+'px'; });
 document.addEventListener('mouseout',function(e){ if(!e.relatedTarget){ tip.hidden=true; if(hoverEl){ hoverEl.classList.remove('mhov'); hoverEl=null; } } });
@@ -1523,7 +1527,7 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     var extra=''; if(rec.값&&rec.값.받음){ var o={}; Object.keys(rec.값.받음).forEach(function(pr){ var sl=rec.값.받음[pr]; if(sl in slots) o[pr]=slots[sl]; }); if(Object.keys(o).length) extra=boxDecls(o); }
     extra+=sizeCss(n,pdir); if(!shown(n,ctx)) extra+=((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)?HIDE:'display:none;';
     var h=nodeHtml(rec.노드,[],true,rec,familyClass(rec.code));
-    var sig=''; if(n.동작&&n.동작.종류==='올려 보내기'){ var val=n.동작.고정값!=null&&n.동작.고정값!==''?n.동작.고정값:(n.동작.실을값?look(ctx,n.동작.실을값):''); if(val===undefined&&n.동작.실을값) val=slots[n.동작.실을값]; var wsz=sizeCss(n,pdir), gone=!shown(n,ctx)&&!(((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)); sig=' data-신호="'+esc(n.동작.이름||'')+'" data-값="'+esc(val==null?'':val)+'" style="cursor:pointer;'+(wsz?wsz+'display:flex;flex-direction:column;':'')+(gone?'display:none;':'')+'"'; } /* 감싸는 칸도 부품 크기(채움 · 폭)를 따라야 칸이 줄어들지 않음 */
+    var sig=''; if(n.동작&&n.동작.종류==='올려 보내기'){ var val=n.동작.고정값!=null&&n.동작.고정값!==''?n.동작.고정값:(n.동작.실을값?look(ctx,n.동작.실을값):''); if(val===undefined&&n.동작.실을값) val=slots[n.동작.실을값]; var wsz=sizeCss(n,pdir), gone=!shown(n,ctx)&&!(((pdir==='가로'&&!(n.보임&&n.보임.조건==='값 있음'))||n.폭)); sig=' tabindex="0" role="button" data-신호="'+esc(n.동작.이름||'')+'" data-값="'+esc(val==null?'':val)+'" style="cursor:pointer;'+(wsz?wsz+'display:flex;flex-direction:column;':'')+(gone?'display:none;':'')+'"'; } /* 감싸는 칸도 부품 크기(채움 · 폭)를 따라야 칸이 줄어들지 않음 */
     h=h.replace(/^<div class="([^"]*)"/,'<div class="$1'+(hoverOnly(n)?' h-only':'')+(n.안&&n.안.length?' h-row':'')+'" data-부품="'+code+'"'+NP(path));
     if(extra) h=h.replace(/^(<div[^>]*? style=")([^"]*)"/,function(a,b,c){ return b+c+';'+extra+'"'; });
     if(n.안&&n.안.length){ var inner='<div style="'+boxCss({방향:n.방향||'세로',간격:n.간격,'가로 정렬':n['가로 정렬'],'세로 정렬':n['세로 정렬']})+'flex:1 1 auto;min-width:0;align-self:stretch;">'+kids(n.안,ctx,n.방향||'세로',path)+'</div>'; var cut=h.lastIndexOf('</div>'); h=h.slice(0,cut)+inner+h.slice(cut); }
