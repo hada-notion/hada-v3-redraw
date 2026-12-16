@@ -696,7 +696,7 @@ var ctxTarget=null, cameFrom=null;
 function ctxAdd(n){ (ctxTarget||document.getElementById('tbctx')).appendChild(n); }
 function showLayer(){
   var isV=(curLayer==='값'); document.getElementById('L-값').hidden=!isV; var o=document.getElementById('L-other'); o.hidden=isV;
-  if(!isV){ document.body.classList.remove('dopen'); document.getElementById('drawer').hidden=true;
+  if(!isV){ if(!(curLayer==='모듈'&&modTab==='모듈 보기')){ document.body.classList.remove('dopen'); document.getElementById('drawer').hidden=true; } else { renderDrawer(); }
     var l=LAYERS.filter(function(x){return x.id===curLayer;})[0]; o.textContent=''; o.className='wrap'+((l.frame||l.mods)?' wide':'');
     var ctx=document.getElementById('tbctx'), ip=document.getElementById('infopanel'); ctx.textContent=''; ctx.hidden=false; ip.hidden=true; ip.textContent='';
     /* 문맥 줄: 왼쪽 = 층 이름 · 설명 단추 · (더블클릭으로 왔으면) 돌아가기, 오른쪽 = 이 층의 하위 메뉴 */
@@ -736,8 +736,9 @@ function tokenMap(){
   return m;
 }
 /* 값 이름 변수를 입힌 화면 한 장(.mv) — 부품 · 모듈 CSS는 같이 싣는다 */
+function widthBand(w){ var a=eff('폭','폭-폰-끝'), b=eff('폭','폭-태블릿-끝'); return w<=a?'폰':(w<=b?'태블릿':'넓은'); }
 function mvBox(html,w,h){
-  var host=el('div','mvhost'); var mv=el('div','mv'); mv.style.width=w+'px'; mv.style.height=h+'px'; mv.innerHTML=html;
+  var host=el('div','mvhost'); var mv=el('div','mv'); mv.style.width=w+'px'; mv.style.height=h+'px'; mv.setAttribute('data-폭',widthBand(w)); mv.innerHTML=html;
   var tm=tokenMap(); Object.keys(tm).forEach(function(k){ mv.style.setProperty(k,tm[k]); });
   mv.style.fontFamily='var(--글꼴-기본)'; host.appendChild(mv);
   var css=document.createElement('style'); css.textContent=MODS.css; host.appendChild(css); return host;
@@ -751,8 +752,8 @@ function jsonEditor(obj,onChange){
   wrap.appendChild(ta); wrap.appendChild(msg); return wrap;
 }
 function wrapModule(name,html){
-  if(name==='입구소개판'||name==='관사진판') return '<div class="m-입구" style="grid-template-columns:100%">'+html+'</div>';
-  return '<div class="m-입구" style="grid-template-columns:100%"><section class="m-입구판">'+html+'</section></div>';
+  if(name==='입구소개판'||name==='관사진판') return '<div class="m-입구 m-단독">'+html+'</div>';
+  return '<div class="m-입구 m-단독"><section class="m-입구판">'+html+'</section></div>';
 }
 function modulesView(){
   var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='14px';
@@ -784,8 +785,47 @@ function modulesView(){
   box.appendChild(el('div','pv-note','왼쪽 입력을 고치면 바로 다시 그려집니다. 모양은 부품이 정하고 값 탭의 값을 따릅니다.'));
   var row=el('div'); row.style.display='grid'; row.style.gridTemplateColumns='minmax(260px,380px) minmax(0,1fr)'; row.style.gap='14px'; row.style.alignItems='start';
   var stage=el('div'); stage.style.minWidth='0';
-  function draw(v){ var html=''; try{ html=wrapModule(modName,MOD[modName](v)); }catch(e){ html='<pre>'+String(e.message).replace(/</g,'&lt;')+'</pre>'; } stage.textContent=''; stage.appendChild(mvBox(html,720,modName==='입구소개판'||modName==='관사진판'?760:(modName==='입구상단줄'?200:620))); }
-  row.appendChild(jsonEditor(EX[modName],draw)); row.appendChild(stage); box.appendChild(row); draw(EX[modName]);
+  var curV=EX[modName], mw=(modName==='입구상단줄'?720:720), ctl=el('div','panel'), info=el('div'), used=el('div');
+  ctl.style.display='flex'; ctl.style.flexWrap='wrap'; ctl.style.gap='8px'; ctl.style.alignItems='center'; ctl.style.padding='10px';
+  var rng=document.createElement('input'); rng.type='range'; rng.min='320'; rng.max='1440'; rng.step='10'; rng.style.flex='1 1 200px'; rng.setAttribute('aria-label','화면 폭');
+  var num=document.createElement('input'); num.type='number'; num.min='200'; num.max='2000'; num.style.width='84px'; num.setAttribute('aria-label','화면 폭 숫자');
+  var lab=el('strong',null,'화면 폭'); ctl.appendChild(lab); ctl.appendChild(rng); ctl.appendChild(num); ctl.appendChild(el('span',null,'px'));
+  var presets=[['폰','폭-폰-끝'],['태블릿','폭-태블릿-끝'],['넓은 화면','폭-넓은화면-시작']];
+  presets.forEach(function(p){ var b=el('button',null,p[0]); b.type='button'; b.onclick=function(){ setW(Number(eff('폭',p[1]))); }; ctl.appendChild(b); });
+  var badge=el('span','pv-note',''); ctl.appendChild(badge);
+  function draw(v){ if(v!==undefined) curV=v; var html=''; try{ html=wrapModule(modName,MOD[modName](curV)); }catch(e){ html='<pre>'+String(e.message).replace(/</g,'&lt;')+'</pre>'; } stage.textContent=''; var sc=el('div'); sc.style.overflowX='auto'; sc.appendChild(mvBox(html,mw,modName==='입구소개판'||modName==='관사진판'?760:(modName==='입구상단줄'?200:620))); stage.appendChild(sc); drawInfo(); setTimeout(drawUsed,0); }
+  function setW(w){ mw=Math.max(200,Math.min(2000,Math.round(w))); rng.value=String(mw); num.value=String(mw); draw(); }
+  rng.oninput=function(){ setW(Number(rng.value)); }; num.onchange=function(){ setW(Number(num.value)||mw); };
+  function drawInfo(){
+    info.textContent=''; var band=widthBand(mw), pa=eff('폭','폭-폰-끝'), pb=eff('폭','폭-태블릿-끝'), mn=mi['최소폭']?eff('폭','폭-'+mi['최소폭']):null;
+    badge.textContent='지금 구간: '+band+(mn!=null&&mw<mn?'  ⚠ 허락 폭('+mn+'px)보다 좁음':'');
+    badge.style.color=(mn!=null&&mw<mn)?'#B4231F':'';
+    var rg={폰:'폭 ≤ '+pa+'px', 태블릿:(pa+1)+' ~ '+pb+'px', 넓은:'폭 ≥ '+(pb+1)+'px'};
+    var t=document.createElement('table'); t.className='tbl'; var hr=document.createElement('tr'); ['구간','폭','모양이 어떻게 되나','지금'].forEach(function(c){ var h=document.createElement('th'); h.textContent=c; hr.appendChild(h); }); t.appendChild(hr);
+    (mi['폭규칙']||[]).forEach(function(r){ var tr=document.createElement('tr'); [r['구간'],rg[r['구간']],r['모양'],r['구간']===band?'● 여기':''].forEach(function(c){ var td=document.createElement('td'); td.textContent=c; tr.appendChild(td); }); if(r['구간']===band) tr.style.fontWeight='600'; t.appendChild(tr); });
+    info.appendChild(el('strong',null,'이 모듈이 허락받은 폭 · 모양이 바뀌는 폭')); var wrap=el('div','panel'); wrap.style.overflowX='auto'; wrap.appendChild(t); info.appendChild(wrap);
+    info.appendChild(el('div','pv-note','허락 폭(최소) '+(mn!=null?mn+'px  ('+mi['최소폭']+')':'정해지지 않음')+'. 구간 경계는 값 탭의 폭-폰-끝('+pa+'px) · 폭-태블릿-끝('+pb+'px)을 따릅니다.'));
+  }
+  /* 이 모듈이 지금 쓰는 값: 그려진 요소에 걸린 CSS 규칙의 var(--이름)을 모아 값 이름으로 보여 주고, 누르면 오른쪽 고치기 창에서 바꾼다 */
+  function varToVal(n){
+    var pre=[['색-','색'],['투명-','투명'],['간격-','간격'],['모서리-','모서리'],['글자꼴-','글자꼴'],['선-','선'],['시간-','시간'],['글꼴-','글꼴']], i;
+    if(n.indexOf('뜻-')===0){ var k=n.slice(2).replace(/-(바탕|글자|점)$/,''); return baseOf('뜻',k)!==undefined?{g:'뜻',k:k}:{g:'뜻',k:n.slice(2)}; }
+    for(i=0;i<pre.length;i++){ if(n.indexOf(pre[i][0])===0){ var g=pre[i][1], key=(g==='색')?n.slice(2):(g==='투명'?n:n); if(g==='투명'){ key=n; } if(baseOf(g,key)!==undefined) return {g:g,k:key}; if(g==='색'&&baseOf('색',n.slice(2))!==undefined) return {g:'색',k:n.slice(2)}; return null; } }
+    if(baseOf('폭',n)!==undefined) return {g:'폭',k:n};
+    return null;
+  }
+  function drawUsed(){
+    used.textContent=''; var host=stage.querySelector('.mvhost'); if(!host) return; var st=host.querySelector('style'); var mvEl=host.querySelector('.mv'); var found={};
+    try{ [].forEach.call(st.sheet.cssRules,function(r){ if(!r.selectorText) return; var hit=false; r.selectorText.split(',').some(function(sel){ var q=sel.trim().replace(/^\.mv(\[[^\]]*\])?\s*/,''); try{ if(q&&(mvEl.querySelector(q)||mvEl.matches(q))){ hit=true; return true; } }catch(e){} return false; }); if(!hit) return; var re=/var\(--([^),\s]+)/g, mm; while((mm=re.exec(r.cssText))){ found[mm[1]]=1; } }); }catch(e){}
+    var items=[]; Object.keys(found).forEach(function(n){ var v=varToVal(n); if(v){ var id=v.g+'|'+v.k; if(!items.some(function(x){return x.id===id;})) items.push({id:id,g:v.g,k:v.k}); } });
+    used.appendChild(el('strong',null,'이 모듈이 쓰는 값 '+items.length+'개 — 누르면 오른쪽에서 바꿀 수 있고 바로 반영됩니다'));
+    var list=el('div'); list.style.display='flex'; list.style.flexWrap='wrap'; list.style.gap='6px'; list.style.marginTop='6px';
+    items.forEach(function(it){ var b=el('button',null,it.g+' · '+nameOf(it.g,it.k)+(over[it.g]&&it.k in over[it.g]?' ●':'')); b.type='button'; b.setAttribute('aria-pressed',String(!!openSel&&openSel.g===it.g&&openSel.k===it.k)); b.onclick=function(){ openSel={g:it.g,k:it.k}; renderDrawer(); drawUsed(); }; list.appendChild(b); });
+    used.appendChild(list);
+  }
+  var left=el('div'); left.style.display='flex'; left.style.flexDirection='column'; left.style.gap='10px'; left.appendChild(jsonEditor(EX[modName],draw));
+  var right=el('div'); right.style.display='flex'; right.style.flexDirection='column'; right.style.gap='12px'; right.style.minWidth='0'; right.appendChild(ctl); right.appendChild(stage); right.appendChild(info); right.appendChild(used);
+  row.appendChild(left); row.appendChild(right); box.appendChild(row); setW(mw);
   return box;
 }
 /* 틀 · 모듈 그림 위에서: 마우스를 올리면 모듈 이름과 안내, 더블클릭하면 그 모듈의 수정 화면으로 이동 */

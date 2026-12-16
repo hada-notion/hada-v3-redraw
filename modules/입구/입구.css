@@ -25,3 +25,16 @@
 .m-사진판 .p-세부설명{color:var(--뜻-강조-위글자)}
 .m-사진판 .m-로고{color:var(--뜻-강조-위글자)}
 .m-로그인{display:flex;flex-direction:column;align-items:center;gap:var(--간격-틀)}
+
+/* 모듈 하나만 보일 때: 한 열 */
+.m-단독{grid-template-columns:100%}
+/* 화면 폭 구간(폰·태블릿·넓은)에 따라 모양이 바뀜 — 구간 이름은 보기 도구가 폭 값 이름으로 정해서 data-폭에 붙인다 */
+.mv[data-폭="폰"] .m-입구{grid-template-columns:100%}
+.mv[data-폭="폰"] .m-소개판,.mv[data-폭="폰"] .m-사진판{padding:var(--간격-틀)}
+.mv[data-폭="폰"] .m-로그인칸,.mv[data-폭="폰"] .m-관선택{width:100%}
+.mv[data-폭="폰"] .m-상단줄 .p-환경표시{display:none}
+.mv[data-폭="태블릿"] .m-소개판,.mv[data-폭="태블릿"] .m-사진판{padding:calc(var(--간격-틀) * 2)}
+/* 글자도 구간 따라 한 단계씩 작아짐(글자꼴 값 이름만 바꿔 씀) */
+.mv[data-폭="태블릿"] .m-입구 .p-표지{font:var(--글자꼴-타이틀-강조)}
+.mv[data-폭="폰"] .m-입구 .p-표지{font:var(--글자꼴-본문제목-강조)}
+.mv[data-폭="폰"] .m-입구 .p-타이틀{font:var(--글자꼴-본문제목-강조)}
