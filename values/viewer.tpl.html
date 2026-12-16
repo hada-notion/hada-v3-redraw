@@ -1451,19 +1451,23 @@ function modulesView(){
 /* 틀 · 모듈 그림 위에서: 마우스를 올리면 모듈 이름과 안내, 더블클릭하면 그 모듈의 수정 화면으로 이동 */
 var tip=document.createElement('div'); tip.id='modtip'; tip.hidden=true; document.body.appendChild(tip); var hoverEl=null;
 function modOf(e){ var t=e.target; return t&&t.closest?t.closest('[data-모듈]'):null; }
-document.addEventListener('mouseover',function(e){ var m=modOf(e); if(m===hoverEl) return; if(hoverEl) hoverEl.classList.remove('mhov'); hoverEl=m; if(!m||!MODS||!m.closest('.mv')||curLayer==='모듈'||curLayer==='부품'){ tip.hidden=true; return; } var k=m.getAttribute('data-모듈'), mi=(MODS.meta||{})[k]||{}; m.classList.add('mhov'); tip.textContent=''; var h=el('strong',null,mi['이름']||k); tip.appendChild(h); if(mi['안내']) tip.appendChild(el('div',null,mi['안내'])); tip.appendChild(el('div','tipk','더블클릭하면 이 모듈의 수정 화면으로 이동')); tip.hidden=false; });
+document.addEventListener('mouseover',function(e){ var m=modOf(e); if(m===hoverEl) return; if(hoverEl) hoverEl.classList.remove('mhov'); hoverEl=m; if(!m||!MODS||!m.closest('.mv')||curLayer==='모듈'||curLayer==='부품'){ tip.hidden=true; return; } var k=m.getAttribute('data-모듈'), dm=declMods()[k], mi=dm?{이름:k+' '+dm.이름,안내:dm.설명}:((MODS.meta||{})[k]||{}); m.classList.add('mhov'); tip.textContent=''; var h=el('strong',null,mi['이름']||k); tip.appendChild(h); if(mi['안내']) tip.appendChild(el('div',null,mi['안내'])); tip.appendChild(el('div','tipk','더블클릭하면 이 모듈의 수정 화면으로 이동')); tip.hidden=false; });
 document.addEventListener('mousemove',function(e){ if(tip.hidden) return; var x=e.clientX+14, y=e.clientY+16; var w=tip.offsetWidth, h=tip.offsetHeight; if(x+w>window.innerWidth-8) x=e.clientX-w-14; if(y+h>window.innerHeight-8) y=e.clientY-h-16; tip.style.left=Math.max(8,x)+'px'; tip.style.top=Math.max(8,y)+'px'; });
 document.addEventListener('mouseout',function(e){ if(!e.relatedTarget){ tip.hidden=true; if(hoverEl){ hoverEl.classList.remove('mhov'); hoverEl=null; } } });
-document.addEventListener('dblclick',function(e){
-  if(curLayer==='부품') return;
-  if(curLayer==='모듈'){
-    /* 모듈 안에서 부품을 더블클릭하면 그 부품 화면으로(바깥에서 안쪽으로 한 단계) */
-    var t=e.target, root=null, a=t; while(a&&a.nodeType===1&&!(a.classList&&a.classList.contains('mv'))){ var q=[].filter.call(a.classList||[],function(x){return /^p-/.test(x);})[0]; if(q) root=q; a=a.parentNode; }
-    if(!root||!MODS||!MODS.parts) return; var key=null; Object.keys(MODS.parts).forEach(function(k){ (MODS.parts[k]['변형']||[]).concat(MODS.parts[k]['조립']?[{html:MODS.parts[k]['조립']['템플릿']}]:[]).forEach(function(v){ var m=/class="(p-[^"\s]+)/.exec(v['html']||''); if(m&&m[1]===root) key=key||k; }); });
-    if(!key){ toast('이 부품은 부품 층에 아직 없습니다: '+root); return; }
-    var nm=((MODS.meta||{})[modName]||{})['이름']||modName; cameStack.push({layer:'모듈',mod:modName,label:'모듈('+nm+')'}); cameFrom=cameStack[cameStack.length-1]; partName=key; curLayer='부품'; try{ location.hash='L-부품'; }catch(x){} renderLayers(); showLayer(); document.getElementById('tbcur').textContent=curLayer; setHead(); window.scrollTo(0,0); toast((MODS.parts[key]['이름']||key)+' 부품으로 이동했습니다'); return;
-  }
-  var m=modOf(e); if(!m||!m.closest('.mv')) return; var k=m.getAttribute('data-모듈'); tip.hidden=true; if(curLayer==='틀'){ cameStack.push({layer:'틀',screen:frameScreen,label:'틀('+frameScreen+')'}); cameFrom=cameStack[cameStack.length-1]; } curLayer='모듈'; if(declMods()[k]){ modEdTab='새'; ME.code=k; ME.sel=''; } else { ME.code=null; } try{ location.hash='L-모듈'; }catch(x){} renderLayers(); showLayer(); document.getElementById('tbcur').textContent=curLayer; setHead(); window.scrollTo(0,0); toast((((MODS.meta||{})[k]||{})['이름']||(declMods()[k]||{}).이름||k)+' 수정 화면으로 이동했습니다'); });
+/* 두 번 누르면 한 단계 안쪽 편집 화면으로(대표 261216): 보기 · 틀 · 판 → 모듈, 모듈 → 그 안의 부품(또는 안에 끼운 모듈) */
+function goLayer(L,label){ curLayer=L; try{ location.hash='L-'+L; }catch(x){} renderLayers(); showLayer(); document.getElementById('tbcur').textContent=curLayer; setHead(); window.scrollTo(0,0); toast(label+' 수정 화면으로 이동했습니다'); }
+function goPart(id){ var code=String(id).split('-')[0], key=Object.keys(MODS.parts||{}).filter(function(k){ return MODS.parts[k]['코드']===code; })[0]; if(!key){ toast('부품 그룹 '+code+'이 없습니다'); return; }
+  cameStack.push({layer:curLayer,label:curLayer}); cameFrom=cameStack[cameStack.length-1]; partName=key; entrySel[key]=id; goLayer('부품',id); }
+function goMod(k){ if(!declMods()[k]){ toast('모듈 '+k+'이 없습니다'); return; } cameStack.push({layer:curLayer,label:curLayer}); cameFrom=cameStack[cameStack.length-1]; ME.grp=mGroupOf(k); ME.code=k; ME.sel=''; ME.tmp={}; goLayer('모듈',k+' '+(declMods()[k].이름||'')); }
+/* 한 번 누르면 편집기가 다시 그려져 브라우저 dblclick이 안 오므로, 누름 간격(0.4초 · 6px)을 직접 잰다 */
+var _lastDown={t:0,x:0,y:0};
+document.addEventListener('mousedown',function(e){ var now=Date.now(); if(now-_lastDown.t<400&&Math.abs(e.clientX-_lastDown.x)<6&&Math.abs(e.clientY-_lastDown.y)<6){ _lastDown.t=0; dblGo(e); return; } _lastDown={t:now,x:e.clientX,y:e.clientY}; },true);
+function dblGo(e){
+  if(curLayer==='부품'||!e.target.closest) return; var mv=e.target.closest('.mv'); if(!mv) return;
+  if(e.target.closest('#fb-pop,#vb-pop,#me-pop')) return;
+  var part=e.target.closest('[data-부품]'), mod=e.target.closest('[data-모듈]'); tip.hidden=true;
+  if(curLayer==='모듈'){ if(mod&&mod.getAttribute('data-모듈')!==ME.code){ goMod(mod.getAttribute('data-모듈')); return; } if(part) goPart(part.getAttribute('data-부품')); return; }
+  if(mod){ goMod(mod.getAttribute('data-모듈')); return; } if(part) goPart(part.getAttribute('data-부품')); }
 function setHead(){ var tb=document.getElementById('topbar'); document.documentElement.style.setProperty('--hh', tb.offsetHeight+'px'); }
 var FRAME=null; try{ FRAME=JSON.parse(document.getElementById('frame').textContent); }catch(e){ FRAME=null; }
 var frameScreen='기본 틀', frameFit=false, frameRegions=true, frameMode='새';
