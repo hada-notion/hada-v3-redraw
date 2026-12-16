@@ -107,8 +107,8 @@ function layoutInPage(arg) {
       if (!shown(n, ctx)) st += 'display:none;';
       return '<div data-모듈="' + n.코드 + '" style="' + st + '">' + draw(m.노드, c2, '세로').replace(/^<div /, '<div data-모듈뿌리 ') + '</div>';
     }
-    // 묶음
-    let st = boxCss(n) + sizeCss(n, pdir);
+    // 묶음 (상태 '좁음'이면 노드의 "좁음" 모양으로 — 방향 · 간격 · 열)
+    let st = boxCss((ctx.states || []).includes('좁음') && n.좁음 ? Object.assign({}, n, n.좁음) : n) + sizeCss(n, pdir);
     if (!shown(n, ctx)) st += (pdir === '가로' || n.폭) && n.보임.조건 !== '값 있음' ? HIDE : 'display:none;';
     let inner;
     if (n.반복) {
