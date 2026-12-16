@@ -965,7 +965,7 @@ function flexCss(n){ var col=n['방향']!=='가로', H={'왼쪽':'flex-start','�
   return st; }
 function userDecls(u){ return boxDecls(u.값); }
 function styleClass(u){ return /^\d/.test(u.style)?(u.code+'-'+u.style):u.style; }
-function userPartCss(){ var out=''; USERPARTS.forEach(function(u){ out+='.mv .'+familyClass(u.code)+'.'+styleClass(u)+'{'+userDecls(u)+'}\n'; var hv=(u.값||{})['호버 채우기 색']; if(hv) out+='.mv .'+familyClass(u.code)+'.'+styleClass(u)+':hover{background:var(--'+hv+')}\n'; }); return out; }
+function userPartCss(){ var out='', have={}; USERPARTS.forEach(function(u){ have[styleClass(u)]=1; }); var list=USERPARTS.concat(((MODS&&MODS.seeds&&MODS.seeds['부품'])||[]).filter(function(r){ return !have[styleClass(r)]; })); /* 이 브라우저에서 지운 견본 부품도 모듈이 쓰면 견본 모양으로 */ list.forEach(function(u){ out+='.mv .'+familyClass(u.code)+'.'+styleClass(u)+'{'+userDecls(u)+'}\n'; var hv=(u.값||{})['호버 채우기 색']; if(hv) out+='.mv .'+familyClass(u.code)+'.'+styleClass(u)+':hover{background:var(--'+hv+')}\n'; }); return out; }
 /* 보이는 코드 = 그룹 안 순서(빈 번호 없이 1부터). 아이디(style) = 처음 만들 때 정해져 바뀌지 않고 다시 쓰지 않음 — 모듈은 아이디로 찾는다 (대표 261216) */
 function shownCode(u){ if(!/^\d/.test(u.style)) return u.code+'-'+u.style; var same=USERPARTS.filter(function(x){ return x.code===u.code&&/^\d/.test(x.style); }); return u.code+'-'+(same.indexOf(u)+1); }
 function partIdOf(u){ return styleClass(u); }
@@ -1475,6 +1475,7 @@ var MENU_ICON={'홈':'아이콘-home','운영':'아이콘-activity','학생':'�
 /* 모듈 선언 그리기(틀 모듈 · 보기 되짚기와 같은 모양) — 부품은 진짜 부품 그리기(nodeHtml)로, 모듈 · 묶음 · 반복 배치만 여기서.
    over = 자리 이름 → 값(예: {메뉴들:[…]}). 부품 노드에 "동작"(올려 보내기)이 있으면 data-신호 · data-값을 달아 틀이 받는다 */
 function declMods(){ var o={}; ((MODS&&MODS.frameMods&&MODS.frameMods.모듈)||[]).forEach(function(m){ o[m.코드]=m; }); if(typeof UMODS==='object'&&UMODS) Object.keys(UMODS).forEach(function(k){ o[k]=UMODS[k]; }); return o; }
+var _SEEDP=null; function SEEDP(){ if(_SEEDP) return _SEEDP; _SEEDP={}; ((MODS&&MODS.seeds&&MODS.seeds['부품'])||[]).forEach(function(r){ _SEEDP[r.code+'-'+r.style]=r; }); return _SEEDP; }
 function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
   /* 보기 상태(대표 261216): 보기가 들고 있는 상태(기간 · 정렬 · 고른 줄 …)를 모듈이 읽는다 — 자리 출처 "보기 상태", 고름 조건, 보임 조건 */
   var VS=(opts&&opts.state)||{}; var vsVal=function(k){ var v=VS[k]; return Array.isArray(v)?v.join(', '):(v==null?'':String(v)); };
@@ -1505,7 +1506,7 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     else { s='display:flex;flex-direction:'+(n.방향==='가로'?'row':'column')+';'+(n.간격?'gap:'+V(n.간격)+';':''); var h=H[n['가로 정렬']], v=VV[n['세로 정렬']]; if(n.방향==='가로'){ if(h) s+='justify-content:'+h+';'; if(v) s+='align-items:'+v+';'; } else { if(h&&h!=='space-between') s+='align-items:'+h+';'; if(v) s+='justify-content:'+v+';'; } } return s; };
   var fillSlots=function(x,slots){ if(!x) return; if(typeof x.받음==='string'&&(x.받음 in slots)){ if(x.type==='아이콘') x.이름=slots[x.받음]; else x.글=slots[x.받음]; } if(x.값&&x.값.받음) Object.keys(x.값.받음).forEach(function(pr){ var sl=x.값.받음[pr]; if(sl in slots) x.값[pr]=slots[sl]; }); (x.안||[]).forEach(function(c){ fillSlots(c,slots); }); };
   var part=function(n,ctx,pdir,path){ var code=n.코드; if(n.종류별){ var kd=look(ctx,'종류'); if(kd&&n.종류별[kd]) code=n.종류별[kd]; } if(n.폭==='@열') n=Object.assign({},n,{폭:look(ctx,'폭')||'열폭-기본'}); var pick=look(ctx,'상태')==='고름'||!!(n.고름조건&&n.고름조건.상태&&vsHas(n.고름조건.상태,n.고름조건.칸?look(ctx,n.고름조건.칸):undefined)); if(n.고름코드&&pick) code=n.고름코드;
-    var rec0=P[code]; if(!rec0) return '<div style="border:var(--선-점선);font:var(--글자꼴-세부설명)">부품 없음 '+esc(code)+'</div>';
+    var rec0=P[code]||SEEDP()[code]; /* 이 브라우저에서 지운 부품이어도 견본이 있으면 견본으로 그림 */ if(!rec0) return '<div style="border:var(--선-점선);font:var(--글자꼴-세부설명)">부품 없음 '+esc(code)+'</div>';
     var rec=JSON.parse(JSON.stringify(rec0)), slots={};
     Object.keys(n.자리||{}).forEach(function(k){ var s=n.자리[k], v=s.출처==='목록 항목'&&s.칸?look(ctx,s.칸):(s.출처==='보기 상태'&&s.상태&&vsVal(s.상태)!==''?vsVal(s.상태):undefined);
       if(s.출처==='칸 값'){ var cv=cellVal(ctx); if(s.변환==='옵션 바탕') v=optTok(ctx,cv,'바탕'); else if(s.변환==='옵션 글자') v=optTok(ctx,cv,'글자'); else if(s.변환==='옵션 점') v=optTok(ctx,cv,'점'); else v=cv==null?'':String(cv); } var ok=s.공통||s.이름; if(v===undefined&&ctx.over&&ok&&(ok in ctx.over)&&s.출처!=='목록 항목') v=ctx.over[ok]; if(v===undefined) v=s.예시; if(v!==undefined) slots[k]=v; });
@@ -1516,9 +1517,9 @@ function declHtml(code,over,states,opts){ var ED=!!(opts&&opts.edit);
     var sig=''; if(n.동작&&n.동작.종류==='올려 보내기'){ var val=n.동작.고정값!=null&&n.동작.고정값!==''?n.동작.고정값:(n.동작.실을값?look(ctx,n.동작.실을값):''); if(val===undefined&&n.동작.실을값) val=slots[n.동작.실을값]; var wsz=sizeCss(n,pdir); sig=' data-신호="'+esc(n.동작.이름||'')+'" data-값="'+esc(val==null?'':val)+'" style="cursor:pointer;'+(wsz?wsz+'display:flex;flex-direction:column;':'')+'"'; } /* 감싸는 칸도 부품 크기(채움 · 폭)를 따라야 칸이 줄어들지 않음 */
     h=h.replace(/^<div class="([^"]*)"/,'<div class="$1'+(hoverOnly(n)?' h-only':'')+(n.안&&n.안.length?' h-row':'')+'" data-부품="'+code+'"'+NP(path));
     if(extra) h=h.replace(/^(<div[^>]*? style=")([^"]*)"/,function(a,b,c){ return b+c+';'+extra+'"'; });
+    if(n.안&&n.안.length){ var inner='<div style="'+boxCss({방향:n.방향||'세로',간격:n.간격,'가로 정렬':n['가로 정렬'],'세로 정렬':n['세로 정렬']})+'flex:1 1 auto;min-width:0;align-self:stretch;">'+kids(n.안,ctx,n.방향||'세로',path)+'</div>'; var cut=h.lastIndexOf('</div>'); h=h.slice(0,cut)+inner+h.slice(cut); }
     if(sig) h='<div'+sig+'>'+h+'</div>';
     else if(n.동작&&n.동작.종류==='모듈 안'&&n.동작.할일==='겹쳐 열기'&&n.동작.대상) { var wsz2=sizeCss(n,pdir); h='<div data-열기="'+esc(n.동작.대상)+'" data-위치="'+esc(n.동작.위치||'아래')+'" style="cursor:pointer;'+(wsz2?wsz2+'display:flex;flex-direction:column;':'')+'">'+h+'</div>'; }
-    if(n.안&&n.안.length){ var inner='<div style="'+boxCss({방향:n.방향||'세로',간격:n.간격,'가로 정렬':n['가로 정렬'],'세로 정렬':n['세로 정렬']})+'flex:1 1 auto;min-width:0;align-self:stretch;">'+kids(n.안,ctx,n.방향||'세로',path)+'</div>'; var cut=h.lastIndexOf('</div>'); h=h.slice(0,cut)+inner+h.slice(cut); }
     return h; };
   var kids=function(list,ctx,dir,path){ return (list||[]).map(function(c,i){ return draw(c,ctx,dir,sub(path,i)); }).join(''); };
   var draw=function(n,ctx,pdir,path){ if(!n) return '';
@@ -1819,7 +1820,7 @@ function frameBench(w){ document.body.classList.add('fitv'); meCss();
   var R=el('div'); R.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-left:1px solid var(--ui-line);overflow:auto';
   FB.st.작업중=[['예','뜻-상태-정상-점'],['A','색-보라-5'],['B','뜻-상태-완료-점']].slice(0,FB.crowd).map(function(x){ return {글자:x[0],바탕:x[1]}; });
   var html, W=1280, H=800;
-  if(FB.item==='로그인 / 대문'){ html=FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원}):declHtml('M24',{'학원 이름':FB.st.학원}); H=640; }
+  if(FB.item==='로그인 / 대문'){ html='<div style="display:flex;flex-direction:column;height:100%">'+(FB.login==='대문'?declHtml('M22',{'학원 이름':FB.st.학원}):declHtml('M24',{'학원 이름':FB.st.학원}))+'</div>'; }
   else html=frameHtml(FS.frames[FB.st.틀]?FS.frames[FB.st.틀].노드:FS.frames.F01.노드,FB.st,false);
   var bx=mvBox(html,W,H); var mv=bx.querySelector('.mv'); cv.style.cssText='flex:1;overflow:hidden;display:grid;place-items:center;padding:20px;position:relative'; cv.appendChild(bx);
   setTimeout(function(){ mv.style.zoom=String(Math.min(1,(cv.clientWidth-40)/W,(cv.clientHeight-40)/H)); },0);
