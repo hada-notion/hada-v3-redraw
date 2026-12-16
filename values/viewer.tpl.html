@@ -138,7 +138,23 @@ var DATA = JSON.parse(document.getElementById('data').textContent);
 var KEY = 'hada-values-overrides-v1';
 var over = {};
 try{ over = JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ over = {}; }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(over)); }catch(e){} }
+var KEYR = 'hada-values-renames-v1';
+var ren = {};
+try{ ren = JSON.parse(localStorage.getItem(KEYR)||'{}')||{}; }catch(e){ ren = {}; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(over)); localStorage.setItem(KEYR, JSON.stringify(ren)); }catch(e){} }
+/* 이름은 보이는 이름만 바뀐다(안쪽 열쇠는 그대로) — 그래서 이름을 바꿔도 이 값을 부르는 곳은 끊기지 않는다 */
+function nameOf(g,k){ return (ren[g] && ren[g][k]) || k; }
+function allNames(){ var s={}; for(var f in DATA){ for(var g in DATA[f]){ Object.keys(DATA[f][g]).forEach(function(k){ if(k[0]!=='_') s[nameOf(g,k)]=g+'/'+k; }); } } for(var g2 in over){ Object.keys(over[g2]).forEach(function(k){ s[nameOf(g2,k)]=g2+'/'+k; }); } return s; }
+function renameVal(g,k,nu){
+  nu=nu.trim(); if(nu===nameOf(g,k)) return '';
+  if(!nu) return '이름을 비울 수 없습니다.';
+  if(!/^[가-힣A-Za-z0-9.\-]+$/.test(nu)) return '이름에는 한글·영문·숫자·-·.만 쓸 수 있습니다.';
+  var used=allNames()[nu]; if(used && used!==g+'/'+k) return '같은 이름이 이미 있습니다: '+nu;
+  ren[g]=ren[g]||{};
+  if(nu===k) delete ren[g][k]; else ren[g][k]=nu;
+  if(!Object.keys(ren[g]).length) delete ren[g];
+  save(); return '';
+}
 
 var TABS = [
   {id:'색', label:'색', file:'색'}, {id:'글자', label:'글자', file:'글자'}, {id:'간격', label:'간격', file:'간격'},
@@ -184,7 +200,7 @@ function applyPreview(){
     var o=eff('글자꼴',p[1])||{}; set(p[0]+'-크기',(o['크기']||14)+'px'); set(p[0]+'-굵기',o['굵기']||400); set(p[0]+'-줄',o['줄높이']||1.5);
   });
   set('v-bg', '#F5F5F3');
-  var n=0; for(var g in over) n+=Object.keys(over[g]).length;
+  var n=0; for(var g in over) n+=Object.keys(over[g]).length; for(var gr in ren) n+=Object.keys(ren[gr]).length;
   document.getElementById('pvInfo').textContent = n? ('바꾼 값 '+n+'개 적용 중'):'바꾼 값 없음(기본 값)';
 }
 
@@ -218,13 +234,13 @@ function setVal(g,k,v){
   if(!Object.keys(over[g]).length) delete over[g];
   save(); applyPreview();
 }
-function isChanged(g,k){ return !!(over[g] && k in over[g]); }
+function isChanged(g,k){ return !!((over[g] && k in over[g]) || (ren[g] && k in ren[g])); }
 
 function previewFor(g,k,v){
   var w=el('div','pvw');
   var name=k;
   if(g==='색'||g==='투명'){ var sw=el('span','sw'); var i=el('i'); i.style.background=(g==='색'?v:resolve(v)); sw.appendChild(i); w.appendChild(sw); w.appendChild(el('span','val',String(v))); }
-  else if(g==='뜻'){ var sw2=el('span','sw'); var i2=el('i'); i2.style.background=colorOf(v); sw2.appendChild(i2); w.appendChild(sw2); w.appendChild(el('span','val','→ '+v+' · '+colorOf(v))); }
+  else if(g==='뜻'){ var sw2=el('span','sw'); var i2=el('i'); i2.style.background=colorOf(v); sw2.appendChild(i2); w.appendChild(sw2); w.appendChild(el('span','val','→ '+nameOf('색',v)+' · '+colorOf(v))); }
   else if(g==='간격'){ var b=el('span','bar'); b.style.width=Math.min(v,200)+'px'; w.appendChild(b); w.appendChild(el('span','val',v+'px')); }
   else if(g==='모서리'){ var bx=el('span','box'); bx.style.borderRadius=Math.min(v,999)+'px'; w.appendChild(bx); w.appendChild(el('span','val',v+'px')); }
   else if(g==='폭'){ var b2=el('span','bar'); b2.style.width=Math.max(4,Math.min(100,v/16))+'%'; b2.style.minWidth='6px'; w.appendChild(b2); w.appendChild(el('span','val',v+'px')); }
@@ -242,7 +258,7 @@ function editorFor(g,k,v,rerender){
   var ed=el('div','ed');
   function numInput(val,cb,step,cls){ var i=el('input',cls||'s'); i.type='number'; i.value=val; if(step) i.step=step; i.setAttribute('aria-label',k); i.oninput=function(){ var n=parseFloat(i.value); if(!isNaN(n)) cb(n); }; return i; }
   function textInput(val,cb){ var i=el('input','w'); i.type='text'; i.value=val; i.setAttribute('aria-label',k); i.oninput=function(){ cb(i.value); }; return i; }
-  function colorSelect(val,cb){ var s=el('select'); s.setAttribute('aria-label',k+' 색'); var names=colorNames(); if(names.indexOf(val)<0 && val!=null){ names=[val].concat(names); } names.forEach(function(n){ var o=el('option',null,n); o.value=n; if(n===val) o.selected=true; s.appendChild(o); }); s.onchange=function(){ cb(s.value); }; return s; }
+  function colorSelect(val,cb){ var s=el('select'); s.setAttribute('aria-label',k+' 색'); var names=colorNames(); if(names.indexOf(val)<0 && val!=null){ names=[val].concat(names); } names.forEach(function(n){ var o=el('option',null,nameOf('색',n)); o.value=n; if(n===val) o.selected=true; s.appendChild(o); }); s.onchange=function(){ cb(s.value); }; return s; }
   if(g==='색'){
     var c=el('input'); c.type='color'; c.setAttribute('aria-label',k); c.value=/^#[0-9a-fA-F]{6}$/.test(v)?v.toLowerCase():'#000000';
     var t=textInput(v,function(x){ setVal(g,k,x); }); t.style.width='96px'; t.style.flex='none';
@@ -265,8 +281,11 @@ function editorFor(g,k,v,rerender){
 function renderRow(g,k){
   var row=el('div','row'+(isChanged(g,k)?' changed':''));
   var v=eff(g,k);
-  var nm=el('div','nm',k);
-  var ub=usedBy(g,k); if(ub.length) nm.appendChild(el('span','use','쓰는 뜻 · 선: '+ub.join(', ')));
+  var nm=el('div','nm');
+  var ni=el('input','w'); ni.type='text'; ni.value=nameOf(g,k); ni.setAttribute('aria-label','이름 '+k); ni.style.fontWeight='600'; ni.title='이름을 바꿀 수 있습니다(엔터 또는 칸 밖을 누르면 적용)';
+  ni.onchange=function(){ var er=renameVal(g,k,ni.value); if(er){ toast(er); ni.value=nameOf(g,k); return; } toast('이름을 바꿨습니다: '+nameOf(g,k)); render(); };
+  nm.appendChild(ni);
+  var ub=usedBy(g,k); if(ub.length) nm.appendChild(el('span','use','쓰는 뜻 · 선: '+ub.map(function(n){ return nameOf(groupOf(n)||'뜻',n); }).join(', ')));
   var use = baseOf(g,k); if(v && typeof v==='object' && v['쓰는 곳']) nm.appendChild(el('span','use',v['쓰는 곳']));
   var uses=(DATA_USES[g]||{})[k]; if(uses) nm.appendChild(el('span','use',uses));
   row.appendChild(nm);
@@ -279,8 +298,8 @@ function renderRow(g,k){
     refreshDependents();
   }
   row.appendChild(editorFor(g,k,v,rerender));
-  var rs=el('button','reset','↺'); rs.type='button'; rs.title=(baseOf(g,k)===undefined?'추가한 값 지우기':'기본값으로 되돌리기'); rs.setAttribute('aria-label',k+' 되돌리기');
-  rs.onclick=function(){ if(over[g]){ delete over[g][k]; if(!Object.keys(over[g]).length) delete over[g]; } save(); applyPreview(); render(); };
+  var rs=el('button','reset','↺'); rs.type='button'; rs.title=(baseOf(g,k)===undefined?'추가한 값 지우기':'기본값 · 원래 이름으로 되돌리기'); rs.setAttribute('aria-label',k+' 되돌리기');
+  rs.onclick=function(){ if(over[g]){ delete over[g][k]; if(!Object.keys(over[g]).length) delete over[g]; } if(ren[g]){ delete ren[g][k]; if(!Object.keys(ren[g]).length) delete ren[g]; } save(); applyPreview(); render(); };
   row.appendChild(rs);
   return row;
 }
@@ -350,8 +369,9 @@ function addForm(g){
 function render(){ renderTabs(); renderBody(false); }
 
 document.getElementById('copy').onclick=function(){
-  var n=0; for(var g in over) n+=Object.keys(over[g]).length;
-  var text=n?JSON.stringify(over,null,2):'바뀐 값이 없습니다';
+  var n=0; for(var g in over) n+=Object.keys(over[g]).length; var nr=0; for(var g3 in ren) nr+=Object.keys(ren[g3]).length;
+  var pack={}; if(n) pack['값']=over; if(nr) pack['이름 바꿈(원래 이름 → 새 이름)']=ren; n=n+nr;
+  var text=n?JSON.stringify(pack,null,2):'바뀐 값이 없습니다';
   var box=document.getElementById('exportBox'), ta=document.getElementById('exportText');
   box.style.display='block'; ta.value=text;
   var done=function(){ toast(n?('바뀐 값 '+n+'개를 복사했습니다'):'바뀐 값이 없습니다'); };
@@ -359,7 +379,7 @@ document.getElementById('copy').onclick=function(){
 };
 document.getElementById('resetAll').onclick=function(){
   if(this.dataset.sure!=='1'){ this.dataset.sure='1'; this.textContent='정말 되돌리기'; var b=this; setTimeout(function(){ b.dataset.sure=''; b.textContent='모두 되돌리기'; },2500); return; }
-  over={}; save(); this.dataset.sure=''; this.textContent='모두 되돌리기'; applyPreview(); render(); toast('모두 기본값으로 되돌렸습니다');
+  over={}; ren={}; save(); this.dataset.sure=''; this.textContent='모두 되돌리기'; applyPreview(); render(); toast('모두 기본값으로 되돌렸습니다');
 };
 window.addEventListener('hashchange',function(){ var h=(location.hash||'').slice(1); if(TABS.some(function(t){return t.id===h;}) && h!==cur){ cur=h; render(); } });
 collectUses(); applyPreview(); render();
