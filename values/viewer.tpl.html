@@ -84,6 +84,14 @@ input[type=color]{padding:0;width:34px;height:30px;border-radius:6px}
 .changed .reset{visibility:visible}
 .reset:hover{color:var(--ui-fg);background:var(--ui-code)}
 .line{width:90px;flex:none}
+.hues{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--ui-code);overflow-x:auto}
+.hue-row{display:grid;grid-template-columns:56px repeat(9,minmax(86px,1fr));gap:8px;align-items:stretch;min-width:880px}
+.hue-row .hn{font-weight:700;font-size:12.5px;align-self:center}
+.hue-row .tile{padding:6px;gap:4px}
+.hue-row .tile .sw{height:40px}
+.hue-row .tile .val{display:none}
+.hue-row .tile .tname{font-size:11px}
+.hue-head{display:grid;grid-template-columns:56px repeat(9,minmax(86px,1fr));gap:8px;min-width:880px;font-size:11.5px;color:var(--ui-sub);text-align:center}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:14px;background:var(--ui-code)}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
 .tile:hover{border-color:var(--ui-accent)}
@@ -154,9 +162,11 @@ textarea{width:100%;min-height:120px;font-family:var(--font-mono);font-size:12px
 <div class="toast" id="toast" role="status"></div>
 
 <script type="application/json" id="data">/*DATA*/</script>
+<script type="application/json" id="usage">/*USAGE*/</script>
 <script>
 (function(){
 var DATA = JSON.parse(document.getElementById('data').textContent);
+var USAGE = {}; try{ USAGE = JSON.parse(document.getElementById('usage').textContent)||{}; }catch(e){ USAGE = {}; }
 var KEY = 'hada-values-overrides-v1';
 var over = {};
 try{ over = JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ over = {}; }
@@ -346,6 +356,34 @@ function collectUses(){
 }
 var depTimer; function refreshDependents(){ clearTimeout(depTimer); depTimer=setTimeout(function(){ var y=window.scrollY; renderBody(true); }, 250); }
 
+var HUES=['회색','파랑','빨강','주황','노랑','초록','청록','보라','분홍','갈색'];
+function colorGrid(keys){
+  var box=el('div','panel hues'); var used={};
+  var head=el('div','hue-head'); head.appendChild(el('span')); for(var s=1;s<=9;s++) head.appendChild(el('span',null,String(s))); box.appendChild(head);
+  HUES.forEach(function(h){
+    var row=el('div','hue-row'); row.appendChild(el('span','hn',h));
+    for(var s2=1;s2<=9;s2++){ var k=h+'-'+s2; if(keys.indexOf(k)>=0){ used[k]=1; row.appendChild(tileFor('색',k)); } else { var e=el('span'); e.style.border='1px dashed var(--ui-line)'; e.style.borderRadius='10px'; row.appendChild(e); } }
+    box.appendChild(row);
+  });
+  var rest=keys.filter(function(k){return !used[k];});
+  if(rest.length){ var t2=el('div',null,'그 밖의 색 이름(옛 별칭 등)'); t2.className='desc'; t2.style.marginTop='6px'; box.appendChild(t2); var g2=el('div'); g2.style.display='grid'; g2.style.gridTemplateColumns='repeat(auto-fill,minmax(150px,1fr))'; g2.style.gap='10px'; rest.forEach(function(k){ g2.appendChild(tileFor('색',k)); }); box.appendChild(g2); }
+  return box;
+}
+/* 사용처: 이 값을 부르는 뜻·선(값 파일 안)과 화면 코드의 자리(파일:줄)를 모두 보여 준다 */
+function usageBox(g,k){
+  var box=el('div'); box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='6px';
+  box.appendChild(el('strong',null,'사용처'));
+  var ub=usedBy(g,k).map(function(n){ return nameOf(groupOf(n)||'뜻',n); });
+  var list=USAGE[k]||[];
+  if(!ub.length && !list.length){ box.appendChild(el('div','pv-note','아직 쓰는 곳이 없습니다. 화면 코드가 이 값을 쓰면 여기에 파일과 줄이 나타납니다.')); return box; }
+  if(ub.length){ box.appendChild(el('div','pv-note','값 파일 안: '+ub.join(', ')+' (이 값을 이름으로 부름)')); }
+  if(list.length){
+    var by={}; list.forEach(function(u){ (by[u.file]=by[u.file]||[]).push(u.line); });
+    box.appendChild(el('div','pv-note','화면 코드 '+list.length+'곳'));
+    Object.keys(by).forEach(function(f){ var r=el('div','val',f+' : '+by[f].join(', ')); r.style.whiteSpace='normal'; box.appendChild(r); });
+  }
+  return box;
+}
 var openSel=null;
 function tileFor(g,k){
   var b=el('button','tile'+(isChanged(g,k)?' changed':'')); b.type='button'; b.setAttribute('data-tile',g+'|'+k); b.setAttribute('aria-pressed',String(!!(openSel&&openSel.g===g&&openSel.k===k)));
@@ -365,6 +403,7 @@ function renderDrawer(){
   d.hidden=false;
   var h=el('div','dh'); h.appendChild(el('strong',null,openSel.g+' · 고치기')); var x=el('button',null,'닫기'); x.type='button'; x.onclick=function(){ openSel=null; renderDrawer(); markSel(); }; h.appendChild(x); d.appendChild(h);
   d.appendChild(renderRow(openSel.g,openSel.k));
+  d.appendChild(usageBox(openSel.g,openSel.k));
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && openSel){ openSel=null; renderDrawer(); markSel(); } });
 function renderBody(keepFocus){
@@ -381,6 +420,7 @@ function renderBody(keepFocus){
     var keys=Object.keys(f[g]).filter(function(k){return k[0]!=='_';});
     Object.keys(over[g]||{}).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
     if(g==='강조'){ rows.appendChild(el('div','row')).appendChild(el('div','val','강조 묶음의 변수 표는 보기만 가능합니다. 색을 바꾸려면 뜻 탭의 강조를 고르세요.')); }
+    else if(g==='색'){ rows=colorGrid(keys); }
     else keys.forEach(function(k){ rows.appendChild(tileFor(g,k)); });
     sec.appendChild(rows); if(g==='글자꼴'||g==='색') sec.appendChild(addForm(g)); body.appendChild(sec);
   });
