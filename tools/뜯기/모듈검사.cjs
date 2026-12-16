@@ -13,6 +13,6 @@ const errs=[];const chk=(n,w,inRep)=>{if(!n||!n.type){errs.push(w+': type 없음
  else if(n.type==='모듈'){if(!mods[n.코드])errs.push(w+' 모듈 "'+n.코드+'" 없음')}
  else if(n.type!=='묶음')errs.push(w+' type "'+n.type+'"');
  (n.안||[]).forEach((c,i)=>chk(c,w+'.안['+i+']',inRep||!!n.반복))};
-const M=rd(path.join(dir,L+'-모듈.json'))||{모듈:[]};M.모듈.forEach(m=>chk(m.노드,m.코드,false));
+const M=rd(path.join(dir,L+'-모듈.json'))||{모듈:[]};M.모듈.forEach(m=>chk(m.노드,m.코드,!!m['반복 안 전용']));
 const V=rd(path.join(dir,L+'-보기.json'))||{보기:[]};V.보기.forEach(v=>chk(v.노드,v.코드,false));
 console.log(errs.length?errs.join('\n'):'맞음 (모듈 '+M.모듈.length+' · 보기 '+V.보기.length+')');process.exit(errs.length?1:0);

@@ -50,15 +50,17 @@ function layoutInPage(arg) {
   const rowsOf = (n, ctx) => { const r = n.반복; let rows = ctx.over && r.자리 in ctx.over ? ctx.over[r.자리] : (r.예시 != null ? r.예시 : look(ctx, r.자리)); rows = rows || [];
     if (r.최대) rows = rows.slice(0, r.최대);
     return rows.map(x => { if (x && typeof x === 'object' && !Array.isArray(x)) return x; const a = Array.isArray(x) ? x : [x]; const o = {}; (r.칸 || []).forEach((k, i) => o[k] = a[i]); return o; }); };
-  const shown = (n, ctx) => { const b = n.보임; if (!b) return true;
+  const shown1 = (b, n, ctx) => {
     if (b.조건 === '상태') return [].concat(b.값).some(x => (ctx.states || []).includes(x) || look(ctx, '상태') === x);
     if (b.조건 === '값 있음') { let v = look(ctx, b.값); if (v === undefined && ctx.over && b.값 in ctx.over) v = ctx.over[b.값]; if (v === undefined && n.자리 && n.자리[b.값]) v = n.자리[b.값].예시; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }
     return true; };
+  const shown = (n, ctx) => { const b = n.보임; if (!b) return true; return [].concat(b).every(x => shown1(x, n, ctx)); }; // 보임 배열 = 모두 맞을 때(엔진 보임 조건 여럿)
   const sizeCss = (n, pdir) => { let s = '';
     if (n.크기 === '채움') s += 'flex:1 1 0;' + (pdir === '가로' ? 'min-width:0;' : 'min-height:0;') + (pdir === '세로' ? 'align-self:stretch;' : '');
     if (n.크기 === '내용만큼') s += 'flex:none;';
     if (n.폭) s += 'width:' + V(n.폭) + ';flex:none;';
     if (n.최소높이) s += 'min-height:' + V(n.최소높이) + ';';
+    if (n['칸 차지']) { const cs = n['칸 차지']; if (cs.폭) s += 'grid-column:span ' + Math.max(1, Math.min(4, Number(cs.폭) || 1)) + ';'; if (cs.높이) s += 'height:' + V(cs.높이) + ';'; }
     if (n.최대높이) s += 'max-height:' + V(n.최대높이) + ';overflow:auto;';
     return s; };
   const boxCss = n => { // 묶음 배치
